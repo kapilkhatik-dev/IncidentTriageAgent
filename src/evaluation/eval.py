@@ -28,6 +28,9 @@ Usage:
     # From the project root:
     python -m src.evaluation.eval
 
+    # Local keyword baseline (no embedding provider needed):
+    python -m src.evaluation.eval --mode bm25
+
     # With custom k values:
     python -m src.evaluation.eval --k 1 3 5
 
@@ -42,7 +45,9 @@ import datetime
 import json
 import logging
 import math
+import os
 import statistics
+import sys
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -51,12 +56,22 @@ import yaml
 
 from src.config.settings import Settings, get_settings
 from src.config.tracing import build_run_config
+from src.retrieval.bm25_index import BM25Index
 from src.retrieval.retriever import FETCH_K, RunbookRetriever
 
 logger = logging.getLogger(__name__)
 
 DEFAULT_K_VALUES = [1, 3, 5]
 TEST_CASES_PATH = "data/test-cases.yaml"
+
+
+@dataclass(frozen=True)
+class _BM25EvalSettings:
+    """Only the runbook path and report labels are needed for keyword search."""
+
+    runbooks_dir: str
+    embedding_provider: str = "none"
+    active_embedding_model: str = "BM25"
 
 
 # ── Result data structures ───────────────────────────────────────────────────
@@ -168,7 +183,7 @@ def load_test_cases(path: str = TEST_CASES_PATH) -> list[dict]:
 
 
 def run_eval(
-    settings: Settings | None = None,
+    settings: Settings | _BM25EvalSettings | None = None,
     k_values: list[int] = DEFAULT_K_VALUES,
     test_cases_path: str = TEST_CASES_PATH,
     with_classify: bool = False,
@@ -185,28 +200,37 @@ def run_eval(
                          to translate plain-language alerts into infrastructure
                          vocabulary. Adds ~1-3s per test case (LLM call).
                          Default False keeps the fast embeddings-only path.
-        retrieval_mode: "hybrid" or "semantic" for a like-for-like baseline.
+        retrieval_mode: "bm25", "semantic", or "hybrid".
 
     Returns:
         EvalReport with all metrics and per-case results.
     """
-    if settings is None:
-        settings = get_settings()
-
-    if retrieval_mode not in {"hybrid", "semantic"}:
-        raise ValueError("retrieval_mode must be 'hybrid' or 'semantic'")
-    if with_classify and retrieval_mode == "semantic":
+    if retrieval_mode not in {"bm25", "hybrid", "semantic"}:
+        raise ValueError("retrieval_mode must be 'bm25', 'semantic', or 'hybrid'")
+    if with_classify and retrieval_mode != "hybrid":
         raise ValueError("--classify requires hybrid retrieval")
     if not k_values or any(k < 1 for k in k_values):
         raise ValueError("k_values must contain positive integers")
+
+    if settings is None:
+        settings = (
+            _BM25EvalSettings(runbooks_dir=os.environ.get("RUNBOOKS_DIR", "data/runbooks"))
+            if retrieval_mode == "bm25"
+            else get_settings()
+        )
 
     test_cases = load_test_cases(test_cases_path)
     if not test_cases:
         raise ValueError("The evaluation dataset contains no test cases")
     max_k = max(k_values)
 
-    # Build retriever — no LLM needed for the retrieval step itself
-    retriever = RunbookRetriever.from_settings(settings)
+    # The BM25 baseline uses the same parsed runbook chunks without ChromaDB
+    # or provider credentials.
+    retriever = (
+        BM25Index.from_runbooks_dir(settings.runbooks_dir)
+        if retrieval_mode == "bm25"
+        else RunbookRetriever.from_settings(settings)
+    )
 
     # Build the classify chain only if requested (requires LLM)
     classify_chain = None
@@ -241,18 +265,20 @@ def run_eval(
         tags = ["evaluation"]
         if with_classify:
             tags.append("classify")
-        run_config = build_run_config(
-            settings=settings,
-            run_name=f"eval_{tc_id}",
-            tags=tags,
-            metadata={
-                "test_case_id": tc_id,
-                "difficulty": tc.get("difficulty", "unknown"),
-                "category": tc.get("category", "unknown"),
-                "primary_runbook": primary,
-                "with_classify": with_classify,
-            },
-        )
+        run_config = None
+        if retrieval_mode != "bm25":
+            run_config = build_run_config(
+                settings=settings,
+                run_name=f"eval_{tc_id}",
+                tags=tags,
+                metadata={
+                    "test_case_id": tc_id,
+                    "difficulty": tc.get("difficulty", "unknown"),
+                    "category": tc.get("category", "unknown"),
+                    "primary_runbook": primary,
+                    "with_classify": with_classify,
+                },
+            )
 
         # Optionally augment BM25 via the classify node.
         # Semantic search always uses the raw query — changing the embedded
@@ -278,16 +304,19 @@ def run_eval(
                 logger.warning("[%s] classify failed: %s — using raw query", tc_id, exc)
 
         t0 = time.perf_counter()
-        matches = retriever.retrieve(
-            query,
-            return_k=max(max_k, 5),
-            hybrid=retrieval_mode == "hybrid",
-            bm25_query=bm25_query,
-            family_filter=family_filter,
-        )
+        if retrieval_mode == "bm25":
+            chunks = retriever.search(query, k=FETCH_K)
+            retrieved = list(dict.fromkeys(chunk.runbook for chunk in chunks))[:max(max_k, 5)]
+        else:
+            matches = retriever.retrieve(
+                query,
+                return_k=max(max_k, 5),
+                hybrid=retrieval_mode == "hybrid",
+                bm25_query=bm25_query,
+                family_filter=family_filter,
+            )
+            retrieved = [match.runbook for match in matches]
         elapsed_ms = (time.perf_counter() - t0) * 1000
-
-        retrieved = [m.runbook for m in matches]
 
         # Find rank of primary runbook (1-indexed)
         primary_rank = None
@@ -323,7 +352,7 @@ def run_eval(
 def _aggregate(
     cases: list[CaseResult],
     k_values: list[int],
-    settings: Settings,
+    settings: Settings | _BM25EvalSettings,
     retrieval_mode: str = "hybrid",
 ) -> EvalReport:
     """Aggregate per-case results into an EvalReport."""
@@ -406,6 +435,8 @@ def _normalise_runbook_name(name: str) -> str:
 
 
 if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s  %(levelname)-8s  %(message)s",
@@ -430,7 +461,7 @@ if __name__ == "__main__":
     )
     parser.add_argument(
         "--mode",
-        choices=("semantic", "hybrid"),
+        choices=("bm25", "semantic", "hybrid"),
         default="hybrid",
         help="Retrieval strategy to evaluate (default: hybrid)",
     )

@@ -17,6 +17,13 @@ Alert → classify → dense/BM25 retrieval → RRF → runbook context → tria
 
 The API also returns retrieved runbook names and rankings, classification output, and end-to-end request latency. It generates guidance for a human responder; it does not execute remediation commands.
 
+## Current state
+
+- **Implemented:** Markdown ingestion into ChromaDB, BM25 and hybrid retrieval, LangGraph classification and plan generation, FastAPI endpoints, an optional Streamlit demo, and a retrieval evaluation CLI.
+- **Included data:** 28 example runbooks and 24 labeled sample alerts. Escalation contacts and channels are fictional placeholders.
+- **Verified:** Automated tests pass, and the credential-free BM25 baseline has a reproducible report in `benchmarks/bm25-sample.json`.
+- **Still to validate:** Provider-backed semantic and hybrid benchmarks, generated-plan quality, an independent holdout set, and a production deployment. The Docker image has not been built in this environment.
+
 ## Repository map
 
 | Path | Purpose |
@@ -29,12 +36,13 @@ The API also returns retrieved runbook names and rankings, classification output
 | `src/agent/` | LangGraph classify → retrieve → generate flow and output schema |
 | `src/api/` | FastAPI service |
 | `src/evaluation/` | Retrieval evaluation and latency reporting |
+| `benchmarks/` | Saved sample evaluation report |
 | `tests/` | Unit and integration tests |
 | `demo/` | Optional Streamlit demo |
 
 The included team directory and escalation channels are **illustrative placeholders**. Replace them with verified local ownership data before using the runbooks in an organization.
 
-## Run the API
+## Setup
 
 ### Docker Compose
 
@@ -82,9 +90,24 @@ curl -X POST http://localhost:8000/triage \
 
 The `/triage` response includes `plan`, `retrieval`, `classification`, and `latency_ms`. `X-Request-Id` and `X-Latency-Ms` are also returned as headers. The `/health` runbook count is based on files in the configured runbook directory.
 
-## Measure retrieval quality
+## Retrieval eval results
 
-Run the same labeled cases through semantic and hybrid retrieval to compare relevance and retrieval latency:
+The baseline below was measured on 30 November 2026 with Python 3.13.17 on Windows, using the 24 included sample alerts and 28 included runbooks. It is a **BM25-only** keyword baseline with no embedding or LLM calls. The [full JSON report](benchmarks/bm25-sample.json) includes every case.
+
+| Mode | Recall@1 | Recall@3 | Recall@5 | MRR | All expected @5 | p50 retrieval | p95 retrieval |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| BM25 | 0.833 | 1.000 | 1.000 | 0.910 | 0.833 | 4.2 ms | 5.6 ms |
+
+These are single-run, retrieval-only measurements on sample cases written for this corpus. They are useful as a reproducible starting point, not as evidence of production accuracy or a hybrid-search improvement. Semantic and hybrid results have not been measured in this repository yet because they require a configured embedding provider and an indexed ChromaDB collection.
+
+Reproduce the BM25 baseline without credentials:
+
+```bash
+python -m pip install -e ".[dev]"
+python -m src.evaluation.eval --mode bm25 --output results/bm25.json
+```
+
+After configuring an embedding provider in `.env` and running ingestion, compare semantic and hybrid retrieval on the same cases:
 
 ```bash
 python -m src.evaluation.eval --mode semantic --output results/semantic.json

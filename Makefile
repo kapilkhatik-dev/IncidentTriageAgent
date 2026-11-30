@@ -1,10 +1,13 @@
-.PHONY: ingest eval eval-semantic eval-hybrid eval-classify api
+.PHONY: ingest eval eval-bm25 eval-semantic eval-hybrid eval-classify api
 
 ingest:
 	python -m src.ingestion.loader
 
 eval:
 	python -m src.evaluation.eval
+
+eval-bm25:
+	python -m src.evaluation.eval --mode bm25
 
 eval-semantic:
 	python -m src.evaluation.eval --mode semantic

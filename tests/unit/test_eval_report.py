@@ -63,3 +63,12 @@ def test_semantic_mode_disables_hybrid_retrieval():
     assert retriever.retrieve.call_args.kwargs["hybrid"] is False
     assert report.total_cases == 1
     assert report.retrieval_mode == "semantic"
+
+
+def test_bm25_baseline_runs_without_provider_settings():
+    with patch("src.evaluation.eval.get_settings", side_effect=AssertionError("provider not needed")):
+        report = run_eval(retrieval_mode="bm25")
+
+    assert report.embedding_provider == "none"
+    assert report.total_cases == 24
+    assert report.recall_at_k[3] >= 0.9

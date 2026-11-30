@@ -1,0 +1,563 @@
+{
+  "timestamp": "2026-11-30T16:10:00+00:00",
+  "embedding_provider": "none",
+  "embedding_model": "BM25",
+  "retrieval_mode": "bm25",
+  "fetch_k": 20,
+  "return_k": 5,
+  "total_cases": 24,
+  "recall_at_k": {
+    "1": 0.8333,
+    "3": 1.0,
+    "5": 1.0
+  },
+  "mrr": 0.9097,
+  "multi_recall_at_k": {
+    "1": 0.4167,
+    "3": 0.7083,
+    "5": 0.8333
+  },
+  "avg_latency_ms": 4.3,
+  "p50_latency_ms": 4.2,
+  "p95_latency_ms": 5.6,
+  "by_difficulty": {
+    "easy": {
+      "n": 6,
+      "recall_at_5": 1.0,
+      "mrr": 0.9167
+    },
+    "hard": {
+      "n": 5,
+      "recall_at_5": 1.0,
+      "mrr": 1.0
+    },
+    "medium": {
+      "n": 13,
+      "recall_at_5": 1.0,
+      "mrr": 0.8718
+    }
+  },
+  "by_category": {
+    "confusable": {
+      "n": 7,
+      "recall_at_5": 1.0,
+      "mrr": 0.9286
+    },
+    "direct": {
+      "n": 5,
+      "recall_at_5": 1.0,
+      "mrr": 1.0
+    },
+    "multi_runbook": {
+      "n": 6,
+      "recall_at_5": 1.0,
+      "mrr": 0.7222
+    },
+    "semantic": {
+      "n": 6,
+      "recall_at_5": 1.0,
+      "mrr": 1.0
+    }
+  },
+  "cases": [
+    {
+      "id": "tc_001",
+      "query_preview": "[CRITICAL] KubePodCrashLooping pod=inference-worker-7d9f4b8c6-xkp2q namespace=ml",
+      "primary_runbook": "compute-crashloop",
+      "expected_runbooks": [
+        "compute-crashloop"
+      ],
+      "retrieved_runbooks": [
+        "compute-crashloop",
+        "inference-worker-crash",
+        "compute-oom-killed",
+        "inference-model-load-failure",
+        "compute-pending-pods"
+      ],
+      "primary_rank": 1,
+      "all_expected_found": true,
+      "latency_ms": 5.9,
+      "difficulty": "easy",
+      "category": "direct"
+    },
+    {
+      "id": "tc_002",
+      "query_preview": "[HIGH] TLSCertificateExpiringSoon secret=inference-api-tls namespace=ml-serving ",
+      "primary_runbook": "network-certificate-expiry",
+      "expected_runbooks": [
+        "network-certificate-expiry"
+      ],
+      "retrieved_runbooks": [
+        "network-certificate-expiry",
+        "network-ingress-502",
+        "inference-gpu-oom",
+        "inference-request-queue-depth",
+        "deployment-image-pull-error"
+      ],
+      "primary_rank": 1,
+      "all_expected_found": true,
+      "latency_ms": 5.4,
+      "difficulty": "easy",
+      "category": "direct"
+    },
+    {
+      "id": "tc_003",
+      "query_preview": "[HIGH] KafkaConsumerGroupLag consumer_group=inference-request-logger topic=model",
+      "primary_runbook": "data-kafka-consumer-lag",
+      "expected_runbooks": [
+        "data-kafka-consumer-lag"
+      ],
+      "retrieved_runbooks": [
+        "data-kafka-consumer-lag",
+        "data-db-connection-pool",
+        "data-elt-pipeline-failure",
+        "data-db-replication-lag",
+        "inference-request-queue-depth"
+      ],
+      "primary_rank": 1,
+      "all_expected_found": true,
+      "latency_ms": 5.1,
+      "difficulty": "easy",
+      "category": "direct"
+    },
+    {
+      "id": "tc_004",
+      "query_preview": "[HIGH] ImagePullBackOff pod=api-gateway-5f7d9c-lmn44 namespace=platform image=re",
+      "primary_runbook": "deployment-image-pull-error",
+      "expected_runbooks": [
+        "deployment-image-pull-error"
+      ],
+      "retrieved_runbooks": [
+        "deployment-image-pull-error",
+        "deployment-stuck-rollout",
+        "compute-crashloop",
+        "inference-model-load-failure",
+        "inference-throughput-drop"
+      ],
+      "primary_rank": 1,
+      "all_expected_found": true,
+      "latency_ms": 3.9,
+      "difficulty": "easy",
+      "category": "direct"
+    },
+    {
+      "id": "tc_005",
+      "query_preview": "Scoring service is completely unresponsive. Health checks have been timing out f",
+      "primary_runbook": "compute-crashloop",
+      "expected_runbooks": [
+        "compute-crashloop",
+        "network-ingress-502",
+        "api-error-rate-spike"
+      ],
+      "retrieved_runbooks": [
+        "compute-crashloop",
+        "inference-model-load-failure",
+        "network-ingress-502",
+        "compute-pending-pods",
+        "data-db-connection-pool"
+      ],
+      "primary_rank": 1,
+      "all_expected_found": false,
+      "latency_ms": 5.3,
+      "difficulty": "hard",
+      "category": "semantic"
+    },
+    {
+      "id": "tc_006",
+      "query_preview": "Users are complaining about slow checkout. Our SLO dashboard shows p99 response ",
+      "primary_runbook": "api-latency-spike",
+      "expected_runbooks": [
+        "api-latency-spike",
+        "data-db-connection-pool"
+      ],
+      "retrieved_runbooks": [
+        "api-latency-spike",
+        "compute-high-cpu",
+        "inference-model-load-failure",
+        "inference-worker-crash",
+        "inference-request-queue-depth"
+      ],
+      "primary_rank": 1,
+      "all_expected_found": false,
+      "latency_ms": 4.2,
+      "difficulty": "medium",
+      "category": "semantic"
+    },
+    {
+      "id": "tc_007",
+      "query_preview": "Something is wrong with our dashboards. The revenue metrics and user activity ch",
+      "primary_runbook": "data-elt-pipeline-failure",
+      "expected_runbooks": [
+        "data-elt-pipeline-failure"
+      ],
+      "retrieved_runbooks": [
+        "data-elt-pipeline-failure",
+        "compute-crashloop",
+        "data-db-connection-pool",
+        "compute-pending-pods",
+        "inference-model-load-failure"
+      ],
+      "primary_rank": 1,
+      "all_expected_found": true,
+      "latency_ms": 4.6,
+      "difficulty": "hard",
+      "category": "semantic"
+    },
+    {
+      "id": "tc_008",
+      "query_preview": "The new model we deployed this morning won't serve any traffic. The pod starts, ",
+      "primary_runbook": "inference-model-load-failure",
+      "expected_runbooks": [
+        "inference-model-load-failure",
+        "inference-gpu-oom",
+        "compute-crashloop"
+      ],
+      "retrieved_runbooks": [
+        "inference-model-load-failure",
+        "inference-gpu-oom",
+        "inference-worker-crash",
+        "compute-crashloop",
+        "compute-node-not-ready"
+      ],
+      "primary_rank": 1,
+      "all_expected_found": true,
+      "latency_ms": 5.3,
+      "difficulty": "medium",
+      "category": "semantic"
+    },
+    {
+      "id": "tc_009",
+      "query_preview": "On-call alert: inference cluster response times climbing steadily for the last 2",
+      "primary_runbook": "inference-request-queue-depth",
+      "expected_runbooks": [
+        "inference-request-queue-depth",
+        "inference-throughput-drop"
+      ],
+      "retrieved_runbooks": [
+        "inference-request-queue-depth",
+        "api-latency-spike",
+        "deployment-stuck-rollout",
+        "inference-throughput-drop",
+        "data-elt-pipeline-failure"
+      ],
+      "primary_rank": 1,
+      "all_expected_found": true,
+      "latency_ms": 4.9,
+      "difficulty": "medium",
+      "category": "semantic"
+    },
+    {
+      "id": "tc_010",
+      "query_preview": "[CRITICAL] KubeContainerOOMKilled + KubePodCrashLooping pod=feature-store-api-6b",
+      "primary_runbook": "compute-oom-killed",
+      "expected_runbooks": [
+        "compute-oom-killed",
+        "compute-crashloop"
+      ],
+      "retrieved_runbooks": [
+        "compute-oom-killed",
+        "compute-crashloop",
+        "inference-gpu-oom",
+        "inference-model-load-failure",
+        "compute-high-cpu"
+      ],
+      "primary_rank": 1,
+      "all_expected_found": true,
+      "latency_ms": 5.6,
+      "difficulty": "easy",
+      "category": "multi_runbook"
+    },
+    {
+      "id": "tc_011",
+      "query_preview": "[CRITICAL] KubeNodeNotReady node=gpu-node-14 region=us-east-2a Node transitioned",
+      "primary_runbook": "compute-node-not-ready",
+      "expected_runbooks": [
+        "compute-node-not-ready",
+        "compute-pending-pods"
+      ],
+      "retrieved_runbooks": [
+        "compute-node-not-ready",
+        "compute-pending-pods",
+        "storage-disk-pressure",
+        "storage-etcd-disk",
+        "network-dns-failure"
+      ],
+      "primary_rank": 1,
+      "all_expected_found": true,
+      "latency_ms": 4.8,
+      "difficulty": "medium",
+      "category": "multi_runbook"
+    },
+    {
+      "id": "tc_012",
+      "query_preview": "[CRITICAL] vLLM worker on gpu-node-09 has crashed with CUDA out-of-memory error.",
+      "primary_runbook": "inference-worker-crash",
+      "expected_runbooks": [
+        "inference-worker-crash",
+        "inference-gpu-oom",
+        "compute-crashloop"
+      ],
+      "retrieved_runbooks": [
+        "inference-gpu-oom",
+        "inference-worker-crash",
+        "inference-request-queue-depth",
+        "inference-throughput-drop",
+        "compute-oom-killed"
+      ],
+      "primary_rank": 2,
+      "all_expected_found": false,
+      "latency_ms": 4.3,
+      "difficulty": "easy",
+      "category": "multi_runbook"
+    },
+    {
+      "id": "tc_013",
+      "query_preview": "[HIGH] Deployment rollout for recommendation-service is stuck. New pods are cras",
+      "primary_runbook": "deployment-stuck-rollout",
+      "expected_runbooks": [
+        "deployment-stuck-rollout",
+        "compute-crashloop",
+        "data-db-connection-pool"
+      ],
+      "retrieved_runbooks": [
+        "deployment-stuck-rollout",
+        "api-error-rate-spike",
+        "inference-model-load-failure",
+        "deployment-image-pull-error",
+        "compute-crashloop"
+      ],
+      "primary_rank": 1,
+      "all_expected_found": false,
+      "latency_ms": 4.2,
+      "difficulty": "medium",
+      "category": "multi_runbook"
+    },
+    {
+      "id": "tc_014",
+      "query_preview": "[CRITICAL] NodeDiskPressure node=worker-node-31 namespace=kube-system Node disk ",
+      "primary_runbook": "storage-disk-pressure",
+      "expected_runbooks": [
+        "storage-disk-pressure",
+        "compute-node-not-ready"
+      ],
+      "retrieved_runbooks": [
+        "compute-node-not-ready",
+        "storage-disk-pressure",
+        "storage-etcd-disk",
+        "storage-log-volume-full",
+        "compute-pending-pods"
+      ],
+      "primary_rank": 2,
+      "all_expected_found": true,
+      "latency_ms": 3.6,
+      "difficulty": "medium",
+      "category": "multi_runbook"
+    },
+    {
+      "id": "tc_015",
+      "query_preview": "[HIGH] API error rate for payments-service is at 8.4% (threshold: 1%). Errors st",
+      "primary_runbook": "api-error-rate-spike",
+      "expected_runbooks": [
+        "api-error-rate-spike",
+        "api-latency-spike",
+        "network-timeout"
+      ],
+      "retrieved_runbooks": [
+        "api-latency-spike",
+        "network-timeout",
+        "api-error-rate-spike",
+        "compute-high-cpu",
+        "network-dns-failure"
+      ],
+      "primary_rank": 3,
+      "all_expected_found": true,
+      "latency_ms": 3.8,
+      "difficulty": "medium",
+      "category": "multi_runbook"
+    },
+    {
+      "id": "tc_016",
+      "query_preview": "[HIGH] KubePodCPUSaturation pod=tokenizer-service-84d9f-bxt22 namespace=ml-servi",
+      "primary_runbook": "compute-high-cpu",
+      "expected_runbooks": [
+        "compute-high-cpu"
+      ],
+      "retrieved_runbooks": [
+        "compute-high-cpu",
+        "inference-throughput-drop",
+        "api-latency-spike",
+        "compute-oom-killed",
+        "compute-resource-quota-exceeded"
+      ],
+      "primary_rank": 1,
+      "all_expected_found": true,
+      "latency_ms": 3.5,
+      "difficulty": "medium",
+      "category": "confusable"
+    },
+    {
+      "id": "tc_017",
+      "query_preview": "[HIGH] DNS resolution failures detected in namespace ml-serving. CoreDNS error r",
+      "primary_runbook": "network-dns-failure",
+      "expected_runbooks": [
+        "network-dns-failure"
+      ],
+      "retrieved_runbooks": [
+        "network-dns-failure",
+        "network-service-mesh-error",
+        "network-timeout",
+        "api-latency-spike",
+        "network-certificate-expiry"
+      ],
+      "primary_rank": 1,
+      "all_expected_found": true,
+      "latency_ms": 2.8,
+      "difficulty": "medium",
+      "category": "confusable"
+    },
+    {
+      "id": "tc_018",
+      "query_preview": "[HIGH] KubeDeploymentReplicasMismatch deployment=data-pipeline-worker namespace=",
+      "primary_runbook": "compute-pending-pods",
+      "expected_runbooks": [
+        "compute-pending-pods"
+      ],
+      "retrieved_runbooks": [
+        "compute-pending-pods",
+        "inference-request-queue-depth",
+        "deployment-stuck-rollout",
+        "compute-resource-quota-exceeded",
+        "data-elt-pipeline-failure"
+      ],
+      "primary_rank": 1,
+      "all_expected_found": true,
+      "latency_ms": 3.0,
+      "difficulty": "medium",
+      "category": "confusable"
+    },
+    {
+      "id": "tc_019",
+      "query_preview": "[CRITICAL] Persistent volume claim data-pipeline-pvc in namespace data-platform ",
+      "primary_runbook": "storage-pvc-mount-failure",
+      "expected_runbooks": [
+        "storage-pvc-mount-failure",
+        "compute-pending-pods"
+      ],
+      "retrieved_runbooks": [
+        "storage-pvc-mount-failure",
+        "compute-pending-pods",
+        "inference-model-load-failure",
+        "data-elt-pipeline-failure",
+        "data-kafka-consumer-lag"
+      ],
+      "primary_rank": 1,
+      "all_expected_found": true,
+      "latency_ms": 3.1,
+      "difficulty": "medium",
+      "category": "confusable"
+    },
+    {
+      "id": "tc_020",
+      "query_preview": "Read replica postgres-replica-2 is lagging 9 minutes and 14 seconds behind prima",
+      "primary_runbook": "data-db-replication-lag",
+      "expected_runbooks": [
+        "data-db-replication-lag"
+      ],
+      "retrieved_runbooks": [
+        "data-db-replication-lag",
+        "data-db-connection-pool",
+        "data-elt-pipeline-failure",
+        "compute-pending-pods",
+        "inference-model-load-failure"
+      ],
+      "primary_rank": 1,
+      "all_expected_found": true,
+      "latency_ms": 3.0,
+      "difficulty": "hard",
+      "category": "confusable"
+    },
+    {
+      "id": "tc_021",
+      "query_preview": "[HIGH] NamespaceResourceQuotaExceeded namespace=ml-platform resource=requests.cp",
+      "primary_runbook": "compute-resource-quota-exceeded",
+      "expected_runbooks": [
+        "compute-resource-quota-exceeded",
+        "compute-pending-pods"
+      ],
+      "retrieved_runbooks": [
+        "compute-resource-quota-exceeded",
+        "deployment-stuck-rollout",
+        "compute-pending-pods",
+        "compute-high-cpu",
+        "inference-request-queue-depth"
+      ],
+      "primary_rank": 1,
+      "all_expected_found": true,
+      "latency_ms": 4.9,
+      "difficulty": "medium",
+      "category": "confusable"
+    },
+    {
+      "id": "tc_022",
+      "query_preview": "[CRITICAL] etcd cluster on control-plane nodes is showing elevated write latency",
+      "primary_runbook": "storage-etcd-disk",
+      "expected_runbooks": [
+        "storage-etcd-disk"
+      ],
+      "retrieved_runbooks": [
+        "storage-etcd-disk",
+        "network-timeout",
+        "api-latency-spike",
+        "storage-disk-pressure",
+        "inference-request-queue-depth"
+      ],
+      "primary_rank": 1,
+      "all_expected_found": true,
+      "latency_ms": 3.6,
+      "difficulty": "hard",
+      "category": "direct"
+    },
+    {
+      "id": "tc_023",
+      "query_preview": "[HIGH] Container filesystem at 94% capacity. pod=audit-log-collector-59f7d-p2kqx",
+      "primary_runbook": "storage-log-volume-full",
+      "expected_runbooks": [
+        "storage-log-volume-full",
+        "storage-disk-pressure"
+      ],
+      "retrieved_runbooks": [
+        "storage-disk-pressure",
+        "storage-log-volume-full",
+        "compute-high-cpu",
+        "storage-pvc-mount-failure",
+        "data-db-replication-lag"
+      ],
+      "primary_rank": 2,
+      "all_expected_found": true,
+      "latency_ms": 3.6,
+      "difficulty": "medium",
+      "category": "confusable"
+    },
+    {
+      "id": "tc_024",
+      "query_preview": "Multiple services in the payments namespace are reporting intermittent connectio",
+      "primary_runbook": "network-service-mesh-error",
+      "expected_runbooks": [
+        "network-service-mesh-error",
+        "network-certificate-expiry"
+      ],
+      "retrieved_runbooks": [
+        "network-service-mesh-error",
+        "network-ingress-502",
+        "network-timeout",
+        "network-certificate-expiry",
+        "compute-node-not-ready"
+      ],
+      "primary_rank": 1,
+      "all_expected_found": true,
+      "latency_ms": 4.4,
+      "difficulty": "hard",
+      "category": "semantic"
+    }
+  ]
+}
