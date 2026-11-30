@@ -83,7 +83,7 @@ class CaseResult:
 
     id: str
     query_preview: str          # first 80 chars of the alert
-    primary_runbook: str        # the single ground-truth runbook
+    primary_runbook: str | None  # None means no runbook should match
     expected_runbooks: list[str]
     retrieved_runbooks: list[str]  # ordered, best first
     primary_rank: int | None    # rank of primary_runbook in results (1-indexed), None if not found
@@ -91,6 +91,7 @@ class CaseResult:
     latency_ms: float
     difficulty: str
     category: str
+    is_no_match: bool = False
 
 
 @dataclass
@@ -104,6 +105,9 @@ class EvalReport:
     fetch_k: int
     return_k: int
     total_cases: int
+    positive_cases: int
+    negative_cases: int
+    false_match_rate: float | None
     recall_at_k: dict[int, float]        # {1: 0.75, 3: 0.87, 5: 0.91}
     mrr: float
     multi_recall_at_k: dict[int, float]  # recall counting all expected runbooks
@@ -122,6 +126,7 @@ class EvalReport:
             f"Provider : {self.embedding_provider} / {self.embedding_model}",
             f"Mode     : {self.retrieval_mode}",
             f"Cases    : {self.total_cases}",
+            f"Labeled  : {self.positive_cases} positive / {self.negative_cases} no-match",
             f"Fetch k  : {self.fetch_k}  →  Return k: {self.return_k}",
             "",
             "── Primary Runbook Recall ──────────────────────────────",
@@ -145,9 +150,10 @@ class EvalReport:
             f"  Avg latency: {self.avg_latency_ms:.0f}ms",
             f"  P50 latency: {self.p50_latency_ms:.0f}ms",
             f"  P95 latency: {self.p95_latency_ms:.0f}ms",
-            "",
-            "── By Difficulty ───────────────────────────────────────",
         ]
+        if self.false_match_rate is not None:
+            lines.append(f"  No-match false suggestion rate: {self.false_match_rate:.3f}")
+        lines += ["", "── By Difficulty ───────────────────────────────────────"]
         for diff, stats in sorted(self.by_difficulty.items()):
             lines.append(
                 f"  {diff:<8}  n={stats['n']}  recall@{self.return_k}={stats['recall_at_k']:.3f}  mrr={stats['mrr']:.3f}"
@@ -160,7 +166,8 @@ class EvalReport:
             )
 
         lines += ["", f"── Misses (primary not in top-{self.return_k}) ───────────────────────"]
-        misses = [c for c in self.cases if c.primary_rank is None or c.primary_rank > self.return_k]
+        misses = [c for c in self.cases if not c.is_no_match and
+                  (c.primary_rank is None or c.primary_rank > self.return_k)]
         if misses:
             for c in misses:
                 lines.append(f"  [{c.id}] {c.primary_runbook}")
@@ -256,8 +263,11 @@ def run_eval(
     for tc in test_cases:
         tc_id = tc["id"]
         query = tc["alert_description"].strip()
-        primary = _normalise_runbook_name(tc["primary_runbook"])
+        is_no_match = tc.get("primary_runbook") is None
+        primary = None if is_no_match else _normalise_runbook_name(tc["primary_runbook"])
         expected = [_normalise_runbook_name(r) for r in tc["expected_runbooks"]]
+        if is_no_match and expected:
+            raise ValueError(f"{tc_id}: no-match case must have no expected runbooks")
 
         # Build a run config so eval traces are tagged separately from
         # production traffic in LangSmith. Each test case gets its own
@@ -326,7 +336,7 @@ def run_eval(
                 break
 
         # Were all expected runbooks retrieved in top-k?
-        all_found = all(rb in retrieved[:max_k] for rb in expected)
+        all_found = not is_no_match and all(rb in retrieved[:max_k] for rb in expected)
 
         case_results.append(
             CaseResult(
@@ -340,6 +350,7 @@ def run_eval(
                 latency_ms=round(elapsed_ms, 1),
                 difficulty=tc.get("difficulty", "unknown"),
                 category=tc.get("category", "unknown"),
+                is_no_match=is_no_match,
             )
         )
 
@@ -357,16 +368,24 @@ def _aggregate(
 ) -> EvalReport:
     """Aggregate per-case results into an EvalReport."""
     n = len(cases)
+    positives = [case for case in cases if not case.is_no_match]
+    negatives = [case for case in cases if case.is_no_match]
+    positive_n = len(positives)
+    false_match_rate = (
+        round(sum(bool(case.retrieved_runbooks) for case in negatives) / len(negatives), 4)
+        if negatives else None
+    )
 
     # Recall@k — fraction where primary is in top k
     recall_at_k = {}
     for k in k_values:
-        hits = sum(1 for c in cases if c.primary_rank is not None and c.primary_rank <= k)
-        recall_at_k[k] = round(hits / n, 4)
+        hits = sum(1 for c in positives if c.primary_rank is not None and c.primary_rank <= k)
+        recall_at_k[k] = round(hits / positive_n, 4) if positive_n else 0.0
 
     # MRR — mean of 1/rank for each case (0 if not found)
     mrr = round(
-        sum(1 / c.primary_rank if c.primary_rank else 0.0 for c in cases) / n,
+        sum(1 / c.primary_rank if c.primary_rank else 0.0 for c in positives) / positive_n
+        if positive_n else 0.0,
         4,
     )
 
@@ -375,10 +394,10 @@ def _aggregate(
     multi_recall_at_k = {}
     for k in k_values:
         hits = sum(
-            1 for c in cases
+            1 for c in positives
             if all(rb in c.retrieved_runbooks[:k] for rb in c.expected_runbooks)
         )
-        multi_recall_at_k[k] = round(hits / n, 4)
+        multi_recall_at_k[k] = round(hits / positive_n, 4) if positive_n else 0.0
 
     avg_latency = round(sum(c.latency_ms for c in cases) / n, 1)
     latencies = sorted(c.latency_ms for c in cases)
@@ -387,14 +406,14 @@ def _aggregate(
 
     # Break down by difficulty
     by_difficulty: dict[str, dict] = {}
-    for diff in sorted({c.difficulty for c in cases}):
-        subset = [c for c in cases if c.difficulty == diff]
+    for diff in sorted({c.difficulty for c in positives}):
+        subset = [c for c in positives if c.difficulty == diff]
         by_difficulty[diff] = _subset_stats(subset, max_k)
 
     # Break down by category
     by_category: dict[str, dict] = {}
-    for cat in sorted({c.category for c in cases}):
-        subset = [c for c in cases if c.category == cat]
+    for cat in sorted({c.category for c in positives}):
+        subset = [c for c in positives if c.category == cat]
         by_category[cat] = _subset_stats(subset, max_k)
 
     return EvalReport(
@@ -405,6 +424,9 @@ def _aggregate(
         fetch_k=FETCH_K,
         return_k=max_k,
         total_cases=n,
+        positive_cases=positive_n,
+        negative_cases=len(negatives),
+        false_match_rate=false_match_rate,
         recall_at_k=recall_at_k,
         mrr=mrr,
         multi_recall_at_k=multi_recall_at_k,

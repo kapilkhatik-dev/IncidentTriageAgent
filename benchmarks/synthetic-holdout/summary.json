@@ -1,0 +1,85 @@
+{
+  "dataset": "data/synthetic-holdout.yaml",
+  "dataset_sha256": "f5e9e1fded0069fe2210c83022d43b8acbc20039506cde4a41702115e2e3b33b",
+  "corpus_sha256": "0fdb900a06c02cbb6acba140a89f7643f865463d70b80b7cb1b552b65145e6e2",
+  "embedding_model": "all-MiniLM-L6-v2",
+  "runs_per_mode": 3,
+  "environment": {
+    "os": "Windows",
+    "release": "11",
+    "architecture": "AMD64",
+    "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+    "logical_cpus": 12,
+    "python": "3.13.17",
+    "chromadb": "1.5.8",
+    "langchain-chroma": "1.1.0"
+  },
+  "modes": {
+    "bm25": {
+      "positive_cases": 84,
+      "negative_cases": 16,
+      "recall_at_k": {
+        "1": 0.7024,
+        "3": 0.8929,
+        "5": 0.9524
+      },
+      "mrr": 0.8028,
+      "false_match_rate": 1.0,
+      "median_p50_latency_ms": 0.7,
+      "median_p95_latency_ms": 1.5,
+      "p95_latency_by_run_ms": [
+        1.5,
+        1.2,
+        1.5
+      ]
+    },
+    "semantic": {
+      "positive_cases": 84,
+      "negative_cases": 16,
+      "recall_at_k": {
+        "1": 0.7976,
+        "3": 0.9167,
+        "5": 0.9524
+      },
+      "mrr": 0.8595,
+      "false_match_rate": 1.0,
+      "median_p50_latency_ms": 26.8,
+      "median_p95_latency_ms": 28.0,
+      "p95_latency_by_run_ms": [
+        27.8,
+        28.8,
+        28.0
+      ]
+    },
+    "hybrid": {
+      "positive_cases": 84,
+      "negative_cases": 16,
+      "recall_at_k": {
+        "1": 0.8333,
+        "3": 0.9286,
+        "5": 0.9762
+      },
+      "mrr": 0.8883,
+      "false_match_rate": 1.0,
+      "median_p50_latency_ms": 28.1,
+      "median_p95_latency_ms": 30.0,
+      "p95_latency_by_run_ms": [
+        30.0,
+        30.1,
+        29.2
+      ]
+    }
+  },
+  "scope": "Synthetic retrieval-only stress set; timings exclude indexing, classification, and generation.",
+  "paired_bm25_vs_hybrid_recall_at_3": {
+    "observed_delta": 0.0357,
+    "gained_cases": 7,
+    "lost_cases": 4,
+    "bootstrap_95_percent_interval": [
+      -0.0357,
+      0.119
+    ],
+    "bootstrap_seed": 42,
+    "bootstrap_resamples": 10000
+  }
+}

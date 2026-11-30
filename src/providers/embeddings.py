@@ -13,6 +13,7 @@ Supported providers:
   openai      — OpenAI text-embedding-3-small (or configured model)
   ollama      — Any Ollama-hosted model (default: all-minilm)
   huggingface — Local sentence-transformers model (default: sentence-transformers/all-MiniLM-L6-v2)
+  chroma_onnx — Chroma's local ONNX all-MiniLM-L6-v2 model (no API key)
 
 Provider packages are imported lazily so you only need the package for
 the provider you actually use. Install via:
@@ -50,11 +51,30 @@ def get_embedding_provider(settings: Settings) -> Embeddings:
         return _ollama_embeddings(settings)
     elif provider == "huggingface":
         return _huggingface_embeddings(settings)
+    elif provider == "chroma_onnx":
+        return ChromaONNXEmbeddings()
     else:
         raise ValueError(
             f"Unknown embedding provider: '{provider}'. "
-            "Valid options: openai, ollama, huggingface"
+            "Valid options: openai, ollama, huggingface, chroma_onnx"
         )
+
+
+class ChromaONNXEmbeddings(Embeddings):
+    """Expose Chroma's bundled local ONNX MiniLM model to LangChain."""
+
+    def __init__(self) -> None:
+        from chromadb.utils.embedding_functions import ONNXMiniLM_L6_V2
+
+        self._model = ONNXMiniLM_L6_V2()
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        if not texts:
+            return []
+        return [list(map(float, vector)) for vector in self._model(texts)]
+
+    def embed_query(self, text: str) -> list[float]:
+        return self.embed_documents([text])[0]
 
 
 # ── Private provider constructors ────────────────────────────────────────────

@@ -33,11 +33,11 @@ class Settings(BaseSettings):
     )
 
     # ── Provider selection ────────────────────────────────────
-    embedding_provider: Literal["openai", "ollama", "huggingface"] = Field(
+    embedding_provider: Literal["openai", "ollama", "huggingface", "chroma_onnx"] = Field(
         default="openai",
         description="Which provider to use for text embeddings.",
     )
-    llm_provider: Literal["openai", "anthropic", "ollama"] = Field(
+    llm_provider: Literal["openai", "anthropic", "ollama", "openrouter"] = Field(
         default="openai",
         description="Which provider to use for the language model.",
     )
@@ -49,7 +49,11 @@ class Settings(BaseSettings):
 
     # ── Anthropic ────────────────────────────────────────────
     anthropic_api_key: str = Field(default="", repr=False)
-    anthropic_model: str = "claude-3-5-sonnet-20241022"
+    anthropic_model: str = "claude-sonnet-4-6"
+
+    # ── OpenRouter ────────────────────────────────────────────
+    openrouter_api_key: str = Field(default="", repr=False)
+    openrouter_model: str = "google/gemini-2.5-flash"
 
     # ── Ollama ───────────────────────────────────────────────
     ollama_base_url: str = "http://localhost:11434"
@@ -58,6 +62,7 @@ class Settings(BaseSettings):
 
     # ── HuggingFace / local sentence-transformers ─────────────
     hf_embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
+    chroma_onnx_embedding_model: str = "all-MiniLM-L6-v2"
 
     # ── ChromaDB ─────────────────────────────────────────────
     chroma_persist_dir: str = "data/chroma_db"
@@ -93,6 +98,8 @@ class Settings(BaseSettings):
             return self.ollama_embedding_model
         if self.embedding_provider == "huggingface":
             return self.hf_embedding_model
+        if self.embedding_provider == "chroma_onnx":
+            return self.chroma_onnx_embedding_model
         return "unknown"
 
     @property
@@ -101,6 +108,8 @@ class Settings(BaseSettings):
             return self.openai_llm_model
         if self.llm_provider == "anthropic":
             return self.anthropic_model
+        if self.llm_provider == "openrouter":
+            return self.openrouter_model
         if self.llm_provider == "ollama":
             return self.ollama_llm_model
         return "unknown"
@@ -111,7 +120,7 @@ class Settings(BaseSettings):
         if self.embedding_provider == "openai" and not self.openai_api_key:
             raise ValueError(
                 "OPENAI_API_KEY is required when EMBEDDING_PROVIDER=openai. "
-                "Set it in your .env file or switch to EMBEDDING_PROVIDER=ollama|huggingface."
+                "Set it in your .env file or switch to EMBEDDING_PROVIDER=ollama|huggingface|chroma_onnx."
             )
         if self.llm_provider == "openai" and not self.openai_api_key:
             raise ValueError(
@@ -120,6 +129,11 @@ class Settings(BaseSettings):
         if self.llm_provider == "anthropic" and not self.anthropic_api_key:
             raise ValueError(
                 "ANTHROPIC_API_KEY is required when LLM_PROVIDER=anthropic. "
+                "Set it in your .env file or switch providers."
+            )
+        if self.llm_provider == "openrouter" and not self.openrouter_api_key:
+            raise ValueError(
+                "OPENROUTER_API_KEY is required when LLM_PROVIDER=openrouter. "
                 "Set it in your .env file or switch providers."
             )
         if self.production_mode and not self.api_key:

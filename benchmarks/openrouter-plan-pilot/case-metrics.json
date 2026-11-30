@@ -1,0 +1,192 @@
+[
+  {
+    "case_id": "sh_082",
+    "primary_runbook": "storage-pvc-mount-failure.md",
+    "retrieved_runbooks": [
+      "storage-pvc-mount-failure",
+      "compute-resource-quota-exceeded",
+      "storage-log-volume-full"
+    ],
+    "latency_ms": 8565.0,
+    "usage": {
+      "input_tokens": 3874,
+      "output_tokens": 1402,
+      "model_calls": 2,
+      "model_calls_with_usage": 2,
+      "billed_cost_usd": 0.00385288,
+      "model_calls_with_billed_cost": 2
+    },
+    "plan_needs_review_flag": false
+  },
+  {
+    "case_id": "sh_015",
+    "primary_runbook": "compute-node-not-ready.md",
+    "retrieved_runbooks": [
+      "compute-node-not-ready",
+      "compute-oom-killed",
+      "compute-pending-pods"
+    ],
+    "latency_ms": 7437.6,
+    "usage": {
+      "input_tokens": 3844,
+      "output_tokens": 1481,
+      "model_calls": 2,
+      "model_calls_with_usage": 2,
+      "billed_cost_usd": 0.00392825,
+      "model_calls_with_billed_cost": 2
+    },
+    "plan_needs_review_flag": false
+  },
+  {
+    "case_id": "sh_004",
+    "primary_runbook": "api-latency-spike.md",
+    "retrieved_runbooks": [
+      "api-latency-spike",
+      "network-timeout",
+      "compute-high-cpu"
+    ],
+    "latency_ms": 8382.2,
+    "usage": {
+      "input_tokens": 3914,
+      "output_tokens": 1700,
+      "model_calls": 2,
+      "model_calls_with_usage": 2,
+      "billed_cost_usd": 0.00490013,
+      "model_calls_with_billed_cost": 2
+    },
+    "plan_needs_review_flag": false
+  },
+  {
+    "case_id": "sh_036",
+    "primary_runbook": "data-kafka-consumer-lag.md",
+    "retrieved_runbooks": [
+      "data-kafka-consumer-lag",
+      "data-elt-pipeline-failure",
+      "data-db-replication-lag"
+    ],
+    "latency_ms": 7450.8,
+    "usage": {
+      "input_tokens": 3636,
+      "output_tokens": 1459,
+      "model_calls": 2,
+      "model_calls_with_usage": 2,
+      "billed_cost_usd": 0.00382543,
+      "model_calls_with_billed_cost": 2
+    },
+    "plan_needs_review_flag": false
+  },
+  {
+    "case_id": "sh_032",
+    "primary_runbook": "data-elt-pipeline-failure.md",
+    "retrieved_runbooks": [
+      "data-kafka-consumer-lag",
+      "data-elt-pipeline-failure",
+      "compute-resource-quota-exceeded"
+    ],
+    "latency_ms": 7534.6,
+    "usage": {
+      "input_tokens": 3745,
+      "output_tokens": 1524,
+      "model_calls": 2,
+      "model_calls_with_usage": 2,
+      "billed_cost_usd": 0.00401253,
+      "model_calls_with_billed_cost": 2
+    },
+    "plan_needs_review_flag": false
+  },
+  {
+    "case_id": "sh_029",
+    "primary_runbook": "data-db-replication-lag.md",
+    "retrieved_runbooks": [
+      "data-db-replication-lag",
+      "data-db-connection-pool",
+      "data-elt-pipeline-failure"
+    ],
+    "latency_ms": 7563.2,
+    "usage": {
+      "input_tokens": 3834,
+      "output_tokens": 1546,
+      "model_calls": 2,
+      "model_calls_with_usage": 2,
+      "billed_cost_usd": 0.00408829,
+      "model_calls_with_billed_cost": 2
+    },
+    "plan_needs_review_flag": false
+  },
+  {
+    "case_id": "sh_018",
+    "primary_runbook": "compute-oom-killed.md",
+    "retrieved_runbooks": [
+      "compute-oom-killed",
+      "inference-request-queue-depth",
+      "inference-gpu-oom"
+    ],
+    "latency_ms": 6814.9,
+    "usage": {
+      "input_tokens": 3930,
+      "output_tokens": 1344,
+      "model_calls": 2,
+      "model_calls_with_usage": 2,
+      "billed_cost_usd": 0.00360588,
+      "model_calls_with_billed_cost": 2
+    },
+    "plan_needs_review_flag": false
+  },
+  {
+    "case_id": "sh_014",
+    "primary_runbook": "compute-node-not-ready.md",
+    "retrieved_runbooks": [
+      "compute-node-not-ready",
+      "compute-oom-killed",
+      "compute-high-cpu"
+    ],
+    "latency_ms": 6286.5,
+    "usage": {
+      "input_tokens": 3888,
+      "output_tokens": 1165,
+      "model_calls": 2,
+      "model_calls_with_usage": 2,
+      "billed_cost_usd": 0.00314848,
+      "model_calls_with_billed_cost": 2
+    },
+    "plan_needs_review_flag": false
+  },
+  {
+    "case_id": "sh_070",
+    "primary_runbook": "network-timeout.md",
+    "retrieved_runbooks": [
+      "network-timeout",
+      "network-ingress-502",
+      "network-dns-failure"
+    ],
+    "latency_ms": 8067.9,
+    "usage": {
+      "input_tokens": 3858,
+      "output_tokens": 1729,
+      "model_calls": 2,
+      "model_calls_with_usage": 2,
+      "billed_cost_usd": 0.00455137,
+      "model_calls_with_billed_cost": 2
+    },
+    "plan_needs_review_flag": false
+  },
+  {
+    "case_id": "sh_012",
+    "primary_runbook": "compute-high-cpu.md",
+    "retrieved_runbooks": [
+      "compute-high-cpu",
+      "compute-node-not-ready",
+      "compute-pending-pods"
+    ],
+    "latency_ms": 7324.1,
+    "usage": {
+      "input_tokens": 3812,
+      "output_tokens": 1245,
+      "model_calls": 2,
+      "model_calls_with_usage": 2,
+      "billed_cost_usd": 0.00333054,
+      "model_calls_with_billed_cost": 2
+    },
+    "plan_needs_review_flag": false
+  }
+]

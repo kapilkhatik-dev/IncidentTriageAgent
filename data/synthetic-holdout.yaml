@@ -1,0 +1,769 @@
+# Hand-authored synthetic stress set; not production incident data.
+test_cases:
+- id: sh_001
+  alert_description: Checkout API returned HTTP 500 on 18 percent of requests in the
+    last ten minutes.
+  primary_runbook: api-error-rate-spike.md
+  expected_runbooks:
+  - api-error-rate-spike.md
+  difficulty: easy
+  category: direct
+- id: sh_002
+  alert_description: Customers report server-side failures from the public endpoint
+    while traffic volume stays normal.
+  primary_runbook: api-error-rate-spike.md
+  expected_runbooks:
+  - api-error-rate-spike.md
+  difficulty: medium
+  category: paraphrase
+- id: sh_003
+  alert_description: After the release, successful request count fell and 5xx responses
+    rose across several routes.
+  primary_runbook: api-error-rate-spike.md
+  expected_runbooks:
+  - api-error-rate-spike.md
+  difficulty: hard
+  category: confusable
+- id: sh_004
+  alert_description: The search endpoint p99 response time climbed from 250 ms to
+    4 seconds without new errors.
+  primary_runbook: api-latency-spike.md
+  expected_runbooks:
+  - api-latency-spike.md
+  difficulty: easy
+  category: direct
+- id: sh_005
+  alert_description: Users say pages eventually load but API calls have become much
+    slower at the tail.
+  primary_runbook: api-latency-spike.md
+  expected_runbooks:
+  - api-latency-spike.md
+  difficulty: medium
+  category: paraphrase
+- id: sh_006
+  alert_description: Request duration SLO is breached on the gateway although the
+    success rate remains stable.
+  primary_runbook: api-latency-spike.md
+  expected_runbooks:
+  - api-latency-spike.md
+  difficulty: hard
+  category: confusable
+- id: sh_007
+  alert_description: A service container starts briefly, exits, and Kubernetes restarts
+    it every few minutes.
+  primary_runbook: compute-crashloop.md
+  expected_runbooks:
+  - compute-crashloop.md
+  difficulty: easy
+  category: direct
+- id: sh_008
+  alert_description: The pod never remains healthy long enough to serve traffic; restart
+    counter keeps increasing.
+  primary_runbook: compute-crashloop.md
+  expected_runbooks:
+  - compute-crashloop.md
+  difficulty: medium
+  category: paraphrase
+- id: sh_009
+  alert_description: Readiness flickers after startup and the application process
+    repeatedly terminates.
+  primary_runbook: compute-crashloop.md
+  expected_runbooks:
+  - compute-crashloop.md
+  difficulty: hard
+  category: confusable
+- id: sh_010
+  alert_description: The recommendation pod has held CPU above 95 percent for twelve
+    minutes.
+  primary_runbook: compute-high-cpu.md
+  expected_runbooks:
+  - compute-high-cpu.md
+  difficulty: easy
+  category: direct
+- id: sh_011
+  alert_description: Several containers are being CPU-throttled and request processing
+    has slowed.
+  primary_runbook: compute-high-cpu.md
+  expected_runbooks:
+  - compute-high-cpu.md
+  difficulty: medium
+  category: paraphrase
+- id: sh_012
+  alert_description: One worker node shows sustained processor saturation while memory
+    and disk are normal.
+  primary_runbook: compute-high-cpu.md
+  expected_runbooks:
+  - compute-high-cpu.md
+  difficulty: hard
+  category: confusable
+- id: sh_013
+  alert_description: One cluster machine stopped sending kubelet heartbeats and its
+    Ready condition changed to false.
+  primary_runbook: compute-node-not-ready.md
+  expected_runbooks:
+  - compute-node-not-ready.md
+  difficulty: easy
+  category: direct
+- id: sh_014
+  alert_description: Workloads are being evicted from a host that Kubernetes cannot
+    reach.
+  primary_runbook: compute-node-not-ready.md
+  expected_runbooks:
+  - compute-node-not-ready.md
+  difficulty: medium
+  category: paraphrase
+- id: sh_015
+  alert_description: A node disappeared from available capacity and multiple unrelated
+    pods moved away from it.
+  primary_runbook: compute-node-not-ready.md
+  expected_runbooks:
+  - compute-node-not-ready.md
+  difficulty: hard
+  category: confusable
+- id: sh_016
+  alert_description: The API container terminated with exit code 137 after its memory
+    footprint grew sharply.
+  primary_runbook: compute-oom-killed.md
+  expected_runbooks:
+  - compute-oom-killed.md
+  difficulty: easy
+  category: direct
+- id: sh_017
+  alert_description: Kubernetes reports that the process was killed for exceeding
+    its memory limit.
+  primary_runbook: compute-oom-killed.md
+  expected_runbooks:
+  - compute-oom-killed.md
+  difficulty: medium
+  category: paraphrase
+- id: sh_018
+  alert_description: Resident memory climbs on each request burst until the kernel
+    terminates the worker.
+  primary_runbook: compute-oom-killed.md
+  expected_runbooks:
+  - compute-oom-killed.md
+  difficulty: hard
+  category: confusable
+- id: sh_019
+  alert_description: New replicas remain Pending because the scheduler cannot find
+    a suitable node.
+  primary_runbook: compute-pending-pods.md
+  expected_runbooks:
+  - compute-pending-pods.md
+  difficulty: easy
+  category: direct
+- id: sh_020
+  alert_description: Scaling the deployment created pods, but none have been placed
+    on a machine.
+  primary_runbook: compute-pending-pods.md
+  expected_runbooks:
+  - compute-pending-pods.md
+  difficulty: medium
+  category: paraphrase
+- id: sh_021
+  alert_description: Scheduler events say zero nodes fit the workload's placement
+    and resource requirements.
+  primary_runbook: compute-pending-pods.md
+  expected_runbooks:
+  - compute-pending-pods.md
+  difficulty: hard
+  category: confusable
+- id: sh_022
+  alert_description: Deployment scale-up was rejected because the namespace has reached
+    its CPU quota.
+  primary_runbook: compute-resource-quota-exceeded.md
+  expected_runbooks:
+  - compute-resource-quota-exceeded.md
+  difficulty: easy
+  category: direct
+- id: sh_023
+  alert_description: No new pod object appears; the controller reports that resource
+    quota forbids creation.
+  primary_runbook: compute-resource-quota-exceeded.md
+  expected_runbooks:
+  - compute-resource-quota-exceeded.md
+  difficulty: medium
+  category: paraphrase
+- id: sh_024
+  alert_description: The team's namespace hit its pod-count ceiling during a traffic-driven
+    scaling event.
+  primary_runbook: compute-resource-quota-exceeded.md
+  expected_runbooks:
+  - compute-resource-quota-exceeded.md
+  difficulty: hard
+  category: confusable
+- id: sh_025
+  alert_description: Requests wait for a free SQL connection and eventually time out
+    under load.
+  primary_runbook: data-db-connection-pool.md
+  expected_runbooks:
+  - data-db-connection-pool.md
+  difficulty: easy
+  category: direct
+- id: sh_026
+  alert_description: Every connection in the application pool is checked out; new
+    queries cannot start.
+  primary_runbook: data-db-connection-pool.md
+  expected_runbooks:
+  - data-db-connection-pool.md
+  difficulty: medium
+  category: paraphrase
+- id: sh_027
+  alert_description: Database health is green, but the service reports pool acquisition
+    failures and 503s.
+  primary_runbook: data-db-connection-pool.md
+  expected_runbooks:
+  - data-db-connection-pool.md
+  difficulty: hard
+  category: confusable
+- id: sh_028
+  alert_description: Users cannot see recently saved records when reads are routed
+    to a secondary database.
+  primary_runbook: data-db-replication-lag.md
+  expected_runbooks:
+  - data-db-replication-lag.md
+  difficulty: easy
+  category: direct
+- id: sh_029
+  alert_description: The read replica is several minutes behind the primary write
+    position.
+  primary_runbook: data-db-replication-lag.md
+  expected_runbooks:
+  - data-db-replication-lag.md
+  difficulty: medium
+  category: paraphrase
+- id: sh_030
+  alert_description: WAL replay on the follower has slowed and read-after-write checks
+    are failing.
+  primary_runbook: data-db-replication-lag.md
+  expected_runbooks:
+  - data-db-replication-lag.md
+  difficulty: hard
+  category: confusable
+- id: sh_031
+  alert_description: Today's scheduled warehouse transform did not complete, leaving
+    reporting tables stale.
+  primary_runbook: data-elt-pipeline-failure.md
+  expected_runbooks:
+  - data-elt-pipeline-failure.md
+  difficulty: easy
+  category: direct
+- id: sh_032
+  alert_description: Business dashboards still show yesterday's numbers after the
+    overnight batch window.
+  primary_runbook: data-elt-pipeline-failure.md
+  expected_runbooks:
+  - data-elt-pipeline-failure.md
+  difficulty: medium
+  category: paraphrase
+- id: sh_033
+  alert_description: A recurring data job finished with an error and downstream feature
+    tables were not refreshed.
+  primary_runbook: data-elt-pipeline-failure.md
+  expected_runbooks:
+  - data-elt-pipeline-failure.md
+  difficulty: hard
+  category: confusable
+- id: sh_034
+  alert_description: The order-events consumer group is falling further behind the
+    topic's latest offset.
+  primary_runbook: data-kafka-consumer-lag.md
+  expected_runbooks:
+  - data-kafka-consumer-lag.md
+  difficulty: easy
+  category: direct
+- id: sh_035
+  alert_description: Incoming messages arrive faster than workers process them and
+    the backlog keeps growing.
+  primary_runbook: data-kafka-consumer-lag.md
+  expected_runbooks:
+  - data-kafka-consumer-lag.md
+  difficulty: medium
+  category: paraphrase
+- id: sh_036
+  alert_description: Streaming data freshness slipped by twenty minutes while producer
+    traffic stayed steady.
+  primary_runbook: data-kafka-consumer-lag.md
+  expected_runbooks:
+  - data-kafka-consumer-lag.md
+  difficulty: hard
+  category: confusable
+- id: sh_037
+  alert_description: New pods cannot download the container artifact because the registry
+    returns 401.
+  primary_runbook: deployment-image-pull-error.md
+  expected_runbooks:
+  - deployment-image-pull-error.md
+  difficulty: easy
+  category: direct
+- id: sh_038
+  alert_description: A rollout is blocked before startup with ErrImagePull events
+    on every new replica.
+  primary_runbook: deployment-image-pull-error.md
+  expected_runbooks:
+  - deployment-image-pull-error.md
+  difficulty: medium
+  category: paraphrase
+- id: sh_039
+  alert_description: The image tag exists but nodes cannot authenticate to the private
+    registry.
+  primary_runbook: deployment-image-pull-error.md
+  expected_runbooks:
+  - deployment-image-pull-error.md
+  difficulty: hard
+  category: confusable
+- id: sh_040
+  alert_description: The deployment has not progressed for half an hour; old replicas
+    remain active.
+  primary_runbook: deployment-stuck-rollout.md
+  expected_runbooks:
+  - deployment-stuck-rollout.md
+  difficulty: easy
+  category: direct
+- id: sh_041
+  alert_description: A new revision was applied but available replica count never
+    reaches the target.
+  primary_runbook: deployment-stuck-rollout.md
+  expected_runbooks:
+  - deployment-stuck-rollout.md
+  difficulty: medium
+  category: paraphrase
+- id: sh_042
+  alert_description: Kubernetes reports progress deadline exceeded during the service
+    rollout.
+  primary_runbook: deployment-stuck-rollout.md
+  expected_runbooks:
+  - deployment-stuck-rollout.md
+  difficulty: hard
+  category: confusable
+- id: sh_043
+  alert_description: Model inference fails with CUDA out of memory after request context
+    length increases.
+  primary_runbook: inference-gpu-oom.md
+  expected_runbooks:
+  - inference-gpu-oom.md
+  difficulty: easy
+  category: direct
+- id: sh_044
+  alert_description: GPU VRAM is exhausted during generation while the serving process
+    remains up.
+  primary_runbook: inference-gpu-oom.md
+  expected_runbooks:
+  - inference-gpu-oom.md
+  difficulty: medium
+  category: paraphrase
+- id: sh_045
+  alert_description: Large batches trigger device-memory allocation failures on the
+    model worker.
+  primary_runbook: inference-gpu-oom.md
+  expected_runbooks:
+  - inference-gpu-oom.md
+  difficulty: hard
+  category: confusable
+- id: sh_046
+  alert_description: The serving pod starts but never finishes loading model weights
+    into memory.
+  primary_runbook: inference-model-load-failure.md
+  expected_runbooks:
+  - inference-model-load-failure.md
+  difficulty: easy
+  category: direct
+- id: sh_047
+  alert_description: A new model version fails initialization before the inference
+    endpoint becomes ready.
+  primary_runbook: inference-model-load-failure.md
+  expected_runbooks:
+  - inference-model-load-failure.md
+  difficulty: medium
+  category: paraphrase
+- id: sh_048
+  alert_description: Startup probe expires while the engine is still preparing the
+    model checkpoint.
+  primary_runbook: inference-model-load-failure.md
+  expected_runbooks:
+  - inference-model-load-failure.md
+  difficulty: hard
+  category: confusable
+- id: sh_049
+  alert_description: Pending inference requests keep accumulating and time to first
+    token is rising.
+  primary_runbook: inference-request-queue-depth.md
+  expected_runbooks:
+  - inference-request-queue-depth.md
+  difficulty: easy
+  category: direct
+- id: sh_050
+  alert_description: The model server accepts traffic faster than GPU slots become
+    available.
+  primary_runbook: inference-request-queue-depth.md
+  expected_runbooks:
+  - inference-request-queue-depth.md
+  difficulty: medium
+  category: paraphrase
+- id: sh_051
+  alert_description: Request backlog does not drain even though workers continue producing
+    tokens.
+  primary_runbook: inference-request-queue-depth.md
+  expected_runbooks:
+  - inference-request-queue-depth.md
+  difficulty: hard
+  category: confusable
+- id: sh_052
+  alert_description: Completed tokens per second fell by half although incoming request
+    rate is unchanged.
+  primary_runbook: inference-throughput-drop.md
+  expected_runbooks:
+  - inference-throughput-drop.md
+  difficulty: easy
+  category: direct
+- id: sh_053
+  alert_description: The serving fleet is handling fewer requests per second without
+    a traffic reduction.
+  primary_runbook: inference-throughput-drop.md
+  expected_runbooks:
+  - inference-throughput-drop.md
+  difficulty: medium
+  category: paraphrase
+- id: sh_054
+  alert_description: GPU batching efficiency degraded and output token production
+    is below its normal baseline.
+  primary_runbook: inference-throughput-drop.md
+  expected_runbooks:
+  - inference-throughput-drop.md
+  difficulty: hard
+  category: confusable
+- id: sh_055
+  alert_description: The vLLM engine process exited unexpectedly and in-flight generations
+    failed.
+  primary_runbook: inference-worker-crash.md
+  expected_runbooks:
+  - inference-worker-crash.md
+  difficulty: easy
+  category: direct
+- id: sh_056
+  alert_description: Inference workers die shortly after accepting requests, forcing
+    a long model reload.
+  primary_runbook: inference-worker-crash.md
+  expected_runbooks:
+  - inference-worker-crash.md
+  difficulty: medium
+  category: paraphrase
+- id: sh_057
+  alert_description: A serving process segfault took a model replica out of service
+    during active traffic.
+  primary_runbook: inference-worker-crash.md
+  expected_runbooks:
+  - inference-worker-crash.md
+  difficulty: hard
+  category: confusable
+- id: sh_058
+  alert_description: TLS handshakes fail because the endpoint certificate has passed
+    its validity date.
+  primary_runbook: network-certificate-expiry.md
+  expected_runbooks:
+  - network-certificate-expiry.md
+  difficulty: easy
+  category: direct
+- id: sh_059
+  alert_description: The internal HTTPS certificate expires in four days and automated
+    rotation is failing.
+  primary_runbook: network-certificate-expiry.md
+  expected_runbooks:
+  - network-certificate-expiry.md
+  difficulty: medium
+  category: paraphrase
+- id: sh_060
+  alert_description: Clients reject the API with an x509 expired-certificate error
+    after midnight.
+  primary_runbook: network-certificate-expiry.md
+  expected_runbooks:
+  - network-certificate-expiry.md
+  difficulty: hard
+  category: confusable
+- id: sh_061
+  alert_description: Pods cannot resolve the internal service hostname even though
+    target pods are healthy.
+  primary_runbook: network-dns-failure.md
+  expected_runbooks:
+  - network-dns-failure.md
+  difficulty: easy
+  category: direct
+- id: sh_062
+  alert_description: CoreDNS queries are timing out across namespaces and dependencies
+    appear unreachable.
+  primary_runbook: network-dns-failure.md
+  expected_runbooks:
+  - network-dns-failure.md
+  difficulty: medium
+  category: paraphrase
+- id: sh_063
+  alert_description: Name lookups for cluster-local services return NXDOMAIN unexpectedly.
+  primary_runbook: network-dns-failure.md
+  expected_runbooks:
+  - network-dns-failure.md
+  difficulty: hard
+  category: confusable
+- id: sh_064
+  alert_description: External clients receive 502 Bad Gateway responses from the ingress
+    controller.
+  primary_runbook: network-ingress-502.md
+  expected_runbooks:
+  - network-ingress-502.md
+  difficulty: easy
+  category: direct
+- id: sh_065
+  alert_description: The edge proxy has no healthy upstream for the public route and
+    returns 503.
+  primary_runbook: network-ingress-502.md
+  expected_runbooks:
+  - network-ingress-502.md
+  difficulty: medium
+  category: paraphrase
+- id: sh_066
+  alert_description: Gateway requests reach the cluster but fail before a backend
+    response is delivered.
+  primary_runbook: network-ingress-502.md
+  expected_runbooks:
+  - network-ingress-502.md
+  difficulty: hard
+  category: confusable
+- id: sh_067
+  alert_description: Envoy sidecars are rejecting calls after a service-mesh policy
+    update.
+  primary_runbook: network-service-mesh-error.md
+  expected_runbooks:
+  - network-service-mesh-error.md
+  difficulty: easy
+  category: direct
+- id: sh_068
+  alert_description: The mesh circuit breaker stays open while application pods report
+    healthy.
+  primary_runbook: network-service-mesh-error.md
+  expected_runbooks:
+  - network-service-mesh-error.md
+  difficulty: medium
+  category: paraphrase
+- id: sh_069
+  alert_description: Istio proxy errors began immediately after a sidecar configuration
+    rollout.
+  primary_runbook: network-service-mesh-error.md
+  expected_runbooks:
+  - network-service-mesh-error.md
+  difficulty: hard
+  category: confusable
+- id: sh_070
+  alert_description: Connections to a downstream service hang until the client deadline
+    expires.
+  primary_runbook: network-timeout.md
+  expected_runbooks:
+  - network-timeout.md
+  difficulty: easy
+  category: direct
+- id: sh_071
+  alert_description: Intermittent TCP timeouts affect one dependency while DNS resolution
+    succeeds.
+  primary_runbook: network-timeout.md
+  expected_runbooks:
+  - network-timeout.md
+  difficulty: medium
+  category: paraphrase
+- id: sh_072
+  alert_description: Requests stall between services with no immediate connection-refused
+    response.
+  primary_runbook: network-timeout.md
+  expected_runbooks:
+  - network-timeout.md
+  difficulty: hard
+  category: confusable
+- id: sh_073
+  alert_description: Kubelet reports DiskPressure on a worker and begins evicting
+    pods.
+  primary_runbook: storage-disk-pressure.md
+  expected_runbooks:
+  - storage-disk-pressure.md
+  difficulty: easy
+  category: direct
+- id: sh_074
+  alert_description: A node has almost no free inodes and will not accept new workloads.
+  primary_runbook: storage-disk-pressure.md
+  expected_runbooks:
+  - storage-disk-pressure.md
+  difficulty: medium
+  category: paraphrase
+- id: sh_075
+  alert_description: Container logs filled the host filesystem, triggering node-level
+    storage pressure.
+  primary_runbook: storage-disk-pressure.md
+  expected_runbooks:
+  - storage-disk-pressure.md
+  difficulty: hard
+  category: confusable
+- id: sh_076
+  alert_description: Control-plane API writes are slow while etcd fsync latency spikes.
+  primary_runbook: storage-etcd-disk.md
+  expected_runbooks:
+  - storage-etcd-disk.md
+  difficulty: easy
+  category: direct
+- id: sh_077
+  alert_description: The etcd leader is unstable after its data volume ran low on
+    free space.
+  primary_runbook: storage-etcd-disk.md
+  expected_runbooks:
+  - storage-etcd-disk.md
+  difficulty: medium
+  category: paraphrase
+- id: sh_078
+  alert_description: Cluster changes cannot be committed because control-plane storage
+    I/O is stalled.
+  primary_runbook: storage-etcd-disk.md
+  expected_runbooks:
+  - storage-etcd-disk.md
+  difficulty: hard
+  category: confusable
+- id: sh_079
+  alert_description: One application's log mount is full but the underlying worker
+    node is healthy.
+  primary_runbook: storage-log-volume-full.md
+  expected_runbooks:
+  - storage-log-volume-full.md
+  difficulty: easy
+  category: direct
+- id: sh_080
+  alert_description: The container cannot append to its log file and reports no space
+    left on device.
+  primary_runbook: storage-log-volume-full.md
+  expected_runbooks:
+  - storage-log-volume-full.md
+  difficulty: medium
+  category: paraphrase
+- id: sh_081
+  alert_description: A single pod's writable layer filled with verbose logs while
+    other pods continue normally.
+  primary_runbook: storage-log-volume-full.md
+  expected_runbooks:
+  - storage-log-volume-full.md
+  difficulty: hard
+  category: confusable
+- id: sh_082
+  alert_description: A database pod remains ContainerCreating because its bound claim
+    cannot be mounted.
+  primary_runbook: storage-pvc-mount-failure.md
+  expected_runbooks:
+  - storage-pvc-mount-failure.md
+  difficulty: easy
+  category: direct
+- id: sh_083
+  alert_description: The CSI driver reports Multi-Attach when a stateful workload
+    moves to another node.
+  primary_runbook: storage-pvc-mount-failure.md
+  expected_runbooks:
+  - storage-pvc-mount-failure.md
+  difficulty: medium
+  category: paraphrase
+- id: sh_084
+  alert_description: Storage attach retries prevent a pod from starting even though
+    its PVC is Bound.
+  primary_runbook: storage-pvc-mount-failure.md
+  expected_runbooks:
+  - storage-pvc-mount-failure.md
+  difficulty: hard
+  category: confusable
+- id: sh_085
+  alert_description: A customer requests a refund for a duplicate subscription charge.
+  primary_runbook: null
+  expected_runbooks: []
+  difficulty: hard
+  category: no_match
+- id: sh_086
+  alert_description: A user cannot reset a forgotten password in the account portal.
+  primary_runbook: null
+  expected_runbooks: []
+  difficulty: hard
+  category: no_match
+- id: sh_087
+  alert_description: The mobile application layout is clipped on a small phone screen.
+  primary_runbook: null
+  expected_runbooks: []
+  difficulty: hard
+  category: no_match
+- id: sh_088
+  alert_description: A support mailbox is receiving too many marketing messages.
+  primary_runbook: null
+  expected_runbooks: []
+  difficulty: hard
+  category: no_match
+- id: sh_089
+  alert_description: A payroll export contains an incorrect employee tax code.
+  primary_runbook: null
+  expected_runbooks: []
+  difficulty: hard
+  category: no_match
+- id: sh_090
+  alert_description: An invoice PDF has the wrong postal address for one customer.
+  primary_runbook: null
+  expected_runbooks: []
+  difficulty: hard
+  category: no_match
+- id: sh_091
+  alert_description: A browser extension displays the wrong icon in its toolbar.
+  primary_runbook: null
+  expected_runbooks: []
+  difficulty: hard
+  category: no_match
+- id: sh_092
+  alert_description: A product manager needs a new dashboard color palette approved.
+  primary_runbook: null
+  expected_runbooks: []
+  difficulty: hard
+  category: no_match
+- id: sh_093
+  alert_description: One user's profile photo is rotated after uploading from a phone.
+  primary_runbook: null
+  expected_runbooks: []
+  difficulty: hard
+  category: no_match
+- id: sh_094
+  alert_description: A legal document was signed by the wrong approver in the contract
+    system.
+  primary_runbook: null
+  expected_runbooks: []
+  difficulty: hard
+  category: no_match
+- id: sh_095
+  alert_description: A customer wants to change the language of notification emails.
+  primary_runbook: null
+  expected_runbooks: []
+  difficulty: hard
+  category: no_match
+- id: sh_096
+  alert_description: A scheduled meeting invitation shows the wrong time zone.
+  primary_runbook: null
+  expected_runbooks: []
+  difficulty: hard
+  category: no_match
+- id: sh_097
+  alert_description: A spreadsheet formula rounds currency totals incorrectly.
+  primary_runbook: null
+  expected_runbooks: []
+  difficulty: hard
+  category: no_match
+- id: sh_098
+  alert_description: A content editor cannot publish a draft blog post because of
+    permissions.
+  primary_runbook: null
+  expected_runbooks: []
+  difficulty: hard
+  category: no_match
+- id: sh_099
+  alert_description: A warehouse shipment label prints with an outdated return address.
+  primary_runbook: null
+  expected_runbooks: []
+  difficulty: hard
+  category: no_match
+- id: sh_100
+  alert_description: A sales report has an unexpected category name in a chart legend.
+  primary_runbook: null
+  expected_runbooks: []
+  difficulty: hard
+  category: no_match

@@ -11,13 +11,15 @@ is provider-agnostic.
 
 Supported providers:
   openai     — OpenAI GPT-4o (or configured model)
-  anthropic  — Anthropic Claude 3.5 Sonnet (or configured model)
+  anthropic  — Anthropic Claude Sonnet (or configured model)
+  openrouter — OpenRouter-hosted model (default: google/gemini-2.5-flash)
   ollama     — Any Ollama-hosted model (default: llama3.1)
 
 Provider packages are imported lazily so you only need the package for
 the provider you actually use. Install via:
   uv pip install -e ".[openai]"
   uv pip install -e ".[anthropic]"
+  uv pip install -e ".[openrouter]"
   uv pip install -e ".[ollama]"
 """
 
@@ -48,12 +50,14 @@ def get_llm_provider(settings: Settings) -> BaseChatModel:
         return _openai_llm(settings)
     elif provider == "anthropic":
         return _anthropic_llm(settings)
+    elif provider == "openrouter":
+        return _openrouter_llm(settings)
     elif provider == "ollama":
         return _ollama_llm(settings)
     else:
         raise ValueError(
             f"Unknown LLM provider: '{provider}'. "
-            "Valid options: openai, anthropic, ollama"
+            "Valid options: openai, anthropic, openrouter, ollama"
         )
 
 
@@ -92,6 +96,26 @@ def _anthropic_llm(settings: Settings) -> BaseChatModel:
         model=settings.anthropic_model,
         api_key=settings.anthropic_api_key,
         temperature=0,  # Deterministic output for triage plans
+        max_tokens=4096,
+        timeout=settings.provider_timeout_seconds,
+        max_retries=1,
+    )
+
+
+def _openrouter_llm(settings: Settings) -> BaseChatModel:
+    try:
+        from langchain_openai import ChatOpenAI
+    except ImportError as e:
+        raise ImportError(
+            "langchain-openai is required for LLM_PROVIDER=openrouter. "
+            "Install it with:  uv pip install -e '.[openrouter]'"
+        ) from e
+
+    return ChatOpenAI(
+        model=settings.openrouter_model,
+        api_key=settings.openrouter_api_key,
+        base_url="https://openrouter.ai/api/v1",
+        temperature=0,
         max_tokens=4096,
         timeout=settings.provider_timeout_seconds,
         max_retries=1,
