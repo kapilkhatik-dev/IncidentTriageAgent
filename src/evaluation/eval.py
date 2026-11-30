@@ -110,8 +110,8 @@ class EvalReport:
     avg_latency_ms: float
     p50_latency_ms: float
     p95_latency_ms: float
-    by_difficulty: dict[str, dict]       # recall@5 broken down by easy/medium/hard
-    by_category: dict[str, dict]         # recall@5 broken down by category
+    by_difficulty: dict[str, dict]       # recall at return_k by difficulty
+    by_category: dict[str, dict]         # recall at return_k by category
     cases: list[CaseResult] = field(default_factory=list)
 
     def summary(self) -> str:
@@ -150,24 +150,24 @@ class EvalReport:
         ]
         for diff, stats in sorted(self.by_difficulty.items()):
             lines.append(
-                f"  {diff:<8}  n={stats['n']}  recall@5={stats['recall_at_5']:.3f}  mrr={stats['mrr']:.3f}"
+                f"  {diff:<8}  n={stats['n']}  recall@{self.return_k}={stats['recall_at_k']:.3f}  mrr={stats['mrr']:.3f}"
             )
 
         lines += ["", "── By Category ─────────────────────────────────────────"]
         for cat, stats in sorted(self.by_category.items()):
             lines.append(
-                f"  {cat:<16}  n={stats['n']}  recall@5={stats['recall_at_5']:.3f}  mrr={stats['mrr']:.3f}"
+                f"  {cat:<16}  n={stats['n']}  recall@{self.return_k}={stats['recall_at_k']:.3f}  mrr={stats['mrr']:.3f}"
             )
 
-        lines += ["", "── Misses (primary not in top-5) ───────────────────────"]
-        misses = [c for c in self.cases if c.primary_rank is None or c.primary_rank > 5]
+        lines += ["", f"── Misses (primary not in top-{self.return_k}) ───────────────────────"]
+        misses = [c for c in self.cases if c.primary_rank is None or c.primary_rank > self.return_k]
         if misses:
             for c in misses:
                 lines.append(f"  [{c.id}] {c.primary_runbook}")
                 lines.append(f"         \"{c.query_preview}\"")
                 lines.append(f"         got: {c.retrieved_runbooks}")
         else:
-            lines.append("  None — all primary runbooks retrieved in top-5 ✓")
+            lines.append(f"  None — all primary runbooks retrieved in top-{self.return_k} ✓")
 
         lines.append("=" * 60)
         return "\n".join(lines)
@@ -306,11 +306,11 @@ def run_eval(
         t0 = time.perf_counter()
         if retrieval_mode == "bm25":
             chunks = retriever.search(query, k=FETCH_K)
-            retrieved = list(dict.fromkeys(chunk.runbook for chunk in chunks))[:max(max_k, 5)]
+            retrieved = list(dict.fromkeys(chunk.runbook for chunk in chunks))[:max_k]
         else:
             matches = retriever.retrieve(
                 query,
-                return_k=max(max_k, 5),
+                return_k=max_k,
                 hybrid=retrieval_mode == "hybrid",
                 bm25_query=bm25_query,
                 family_filter=family_filter,
@@ -420,10 +420,10 @@ def _aggregate(
 def _subset_stats(cases: list[CaseResult], k: int) -> dict:
     n = len(cases)
     if n == 0:
-        return {"n": 0, "recall_at_5": 0.0, "mrr": 0.0}
+        return {"n": 0, "recall_at_k": 0.0, "mrr": 0.0}
     recall = sum(1 for c in cases if c.primary_rank is not None and c.primary_rank <= k) / n
     mrr = sum(1 / c.primary_rank if c.primary_rank else 0.0 for c in cases) / n
-    return {"n": n, "recall_at_5": round(recall, 4), "mrr": round(mrr, 4)}
+    return {"n": n, "recall_at_k": round(recall, 4), "mrr": round(mrr, 4)}
 
 
 def _normalise_runbook_name(name: str) -> str:

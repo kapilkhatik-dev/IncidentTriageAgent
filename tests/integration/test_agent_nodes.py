@@ -161,3 +161,19 @@ class TestGenerateNode:
         state = {"query": "pod crash looping", "context": "some context"}
         result = generate(state)
         assert result["triage_plan"].confidence is not None
+
+    def test_uncited_steps_require_review(self, generate):
+        from src.agent.prompts import EvidenceSection, Confidence
+
+        evidence = EvidenceSection(id="rb__diagnostic", runbook="rb", section="Diagnostic", text="Check logs")
+        result = generate({"query": "pod crash looping", "context": "Check logs", "evidence": [evidence]})
+        assert result["triage_plan"].needs_review is True
+        assert result["triage_plan"].confidence == Confidence.LOW
+
+    def test_missing_evidence_abstains(self, test_settings):
+        with patch("src.agent.triage_agent.get_llm_provider") as mock_llm:
+            node = make_generate_node(test_settings)
+        result = node({"query": "unknown incident", "context": "No runbook context available.", "evidence": []})
+        assert result["triage_plan"].needs_review is True
+        assert result["triage_plan"].resolution_steps == []
+        mock_llm.return_value.with_structured_output.return_value.invoke.assert_not_called()

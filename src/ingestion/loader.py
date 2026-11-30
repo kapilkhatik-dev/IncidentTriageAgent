@@ -30,10 +30,14 @@ Usage:
 from __future__ import annotations
 
 import logging
+import hashlib
+import json
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterator
+
+import chromadb
 
 from langchain_chroma import Chroma
 from langchain_core.documents import Document
@@ -92,12 +96,14 @@ class IngestionStats:
 
     runbooks_processed: int = 0
     chunks_upserted: int = 0
+    chunks_deleted: int = 0
     errors: list[str] = field(default_factory=list)
 
     def __str__(self) -> str:
         lines = [
             f"Runbooks processed : {self.runbooks_processed}",
             f"Chunks upserted    : {self.chunks_upserted}",
+            f"Chunks deleted     : {self.chunks_deleted}",
         ]
         if self.errors:
             lines.append(f"Errors             : {len(self.errors)}")
@@ -201,6 +207,36 @@ def parse_runbook(path: Path) -> Iterator[RunbookChunk]:
 # ── Ingestion pipeline ───────────────────────────────────────────────────────
 
 
+def corpus_digest(runbooks_dir: str | Path) -> str:
+    """Hash names and contents so readiness detects edits after ingestion."""
+    digest = hashlib.sha256()
+    for path in sorted(Path(runbooks_dir).glob("*.md")):
+        digest.update(path.name.encode("utf-8"))
+        digest.update(path.read_bytes())
+    return digest.hexdigest()
+
+
+def index_status(settings: Settings) -> tuple[bool, str, int]:
+    """Check the manifest, current corpus, embedding model, and stored count."""
+    manifest_path = Path(settings.chroma_persist_dir) / "index_manifest.json"
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if manifest["corpus_sha256"] != corpus_digest(settings.runbooks_dir):
+            return False, "Runbooks changed since ingestion", 0
+        if (manifest["embedding_provider"], manifest["embedding_model"]) != (
+            settings.embedding_provider, settings.active_embedding_model
+        ):
+            return False, "Embedding model changed since ingestion", 0
+        count = chromadb.PersistentClient(path=settings.chroma_persist_dir).get_collection(
+            settings.chroma_collection_name
+        ).count()
+        if count != manifest["chunk_count"] or count == 0:
+            return False, "Index chunk count differs from manifest", count
+        return True, "ready", count
+    except (OSError, ValueError, KeyError, chromadb.errors.NotFoundError):
+        return False, "Index missing or unreadable; run ingestion", 0
+
+
 def ingest_runbooks(settings: Settings | None = None) -> IngestionStats:
     """
     Full ingestion pipeline: parse → embed → store.
@@ -229,8 +265,7 @@ def ingest_runbooks(settings: Settings | None = None) -> IngestionStats:
     # Collect all runbook files
     runbook_files = sorted(runbooks_dir.glob("*.md"))
     if not runbook_files:
-        logger.warning("No .md files found in %s", runbooks_dir)
-        return stats
+        raise ValueError(f"No .md files found in {runbooks_dir}")
 
     logger.info("Found %d runbook files in %s", len(runbook_files), runbooks_dir)
 
@@ -245,9 +280,8 @@ def ingest_runbooks(settings: Settings | None = None) -> IngestionStats:
         stats.runbooks_processed += 1
         logger.debug("Parsed %s → %d chunks", path.name, len(chunks))
 
-    if not all_chunks:
-        logger.error("No chunks produced. Aborting ingestion.")
-        return stats
+    if stats.errors or not all_chunks:
+        raise ValueError("Ingestion aborted: " + "; ".join(stats.errors or ["No chunks produced"]))
 
     logger.info(
         "Parsed %d runbooks into %d chunks. Embedding and storing...",
@@ -269,6 +303,22 @@ def ingest_runbooks(settings: Settings | None = None) -> IngestionStats:
 
     # Upsert — safe to re-run; existing IDs are updated, not duplicated
     vectorstore.add_documents(documents=documents, ids=ids)
+
+    stale_ids = sorted(set(vectorstore.get(include=[])["ids"]) - set(ids))
+    if stale_ids:
+        vectorstore.delete(ids=stale_ids)
+    stats.chunks_deleted = len(stale_ids)
+
+    manifest_path = Path(settings.chroma_persist_dir) / "index_manifest.json"
+    manifest_path.parent.mkdir(parents=True, exist_ok=True)
+    temp_path = manifest_path.with_suffix(".json.tmp")
+    temp_path.write_text(json.dumps({
+        "corpus_sha256": corpus_digest(runbooks_dir),
+        "embedding_provider": settings.embedding_provider,
+        "embedding_model": settings.active_embedding_model,
+        "chunk_count": len(ids),
+    }, indent=2), encoding="utf-8")
+    temp_path.replace(manifest_path)
 
     stats.chunks_upserted = len(all_chunks)
     logger.info("Ingestion complete.\n%s", stats)

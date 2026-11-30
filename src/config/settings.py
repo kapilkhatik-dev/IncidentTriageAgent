@@ -66,6 +66,14 @@ class Settings(BaseSettings):
     # ── Data paths ───────────────────────────────────────────
     runbooks_dir: str = "data/runbooks"
 
+    # ── API controls ──────────────────────────────────────────
+    production_mode: bool = False
+    api_key: str = Field(default="", repr=False)
+    request_timeout_seconds: int = Field(default=60, ge=1, le=600)
+    provider_timeout_seconds: int = Field(default=25, ge=1, le=300)
+    max_concurrent_requests: int = Field(default=8, ge=1, le=100)
+    incident_db_path: str = "data/chroma_db/incident_cache.sqlite3"
+
     # ── Logging ──────────────────────────────────────────────
     log_level: str = Field(
         default="INFO",
@@ -114,6 +122,8 @@ class Settings(BaseSettings):
                 "ANTHROPIC_API_KEY is required when LLM_PROVIDER=anthropic. "
                 "Set it in your .env file or switch providers."
             )
+        if self.production_mode and not self.api_key:
+            raise ValueError("API_KEY is required when PRODUCTION_MODE=true.")
         return self
 
 

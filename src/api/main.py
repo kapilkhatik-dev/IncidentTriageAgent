@@ -26,6 +26,8 @@ Example request:
 from __future__ import annotations
 
 import logging
+import asyncio
+import hmac
 import re
 import time
 import uuid
@@ -33,18 +35,29 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Optional
 
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import FastAPI, HTTPException, Request, Response, Security
+from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, Field
 
 from src.agent.classify import ClassificationResult
-from src.agent.prompts import TriagePlan
+from src.api.alertmanager import AlertmanagerPayload, IncidentCache, alert_query, event_key
+from src.agent.prompts import EvidenceSection, TriagePlan
 from src.agent.triage_agent import build_graph, run_triage_full_async
 from src.config.logging_config import configure_logging
 from src.config.settings import Settings, get_settings
 from src.config.tracing import build_run_config
+from src.ingestion.loader import index_status
 from src.retrieval.retriever import RunbookMatch
 
 logger = logging.getLogger(__name__)
+api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
+
+
+def require_api_key(request: Request, key: str | None = Security(api_key_header)) -> None:
+    """Require a constant-time API-key check when API_KEY is configured."""
+    configured = request.app.state.settings.api_key
+    if configured and not hmac.compare_digest(key or "", configured):
+        raise HTTPException(status_code=401, detail="Invalid API key")
 
 
 # ── Request / response models ─────────────────────────────────────────────────
@@ -54,6 +67,7 @@ class TriageRequest(BaseModel):
     query: str = Field(
         ...,
         min_length=10,
+        max_length=4000,
         description="The incident alert text or description to triage.",
         examples=["[CRITICAL] KubePodCrashLooping pod=api-server-xyz namespace=prod restartCount=8"],
     )
@@ -80,6 +94,7 @@ class RetrievedRunbook(BaseModel):
 class TriageResponse(BaseModel):
     plan: TriagePlan
     retrieval: list[RetrievedRunbook]
+    evidence: list[EvidenceSection] = Field(default_factory=list)
     classification: Optional[ClassificationResult]
     latency_ms: float
     embedding_provider: str
@@ -93,6 +108,17 @@ class HealthResponse(BaseModel):
     llm_provider: str
     llm_model: str
     runbooks_indexed: int
+
+
+class ReadinessResponse(BaseModel):
+    status: str
+    chunks_indexed: int
+
+
+class AlertmanagerResult(BaseModel):
+    incident_id: str
+    status: str
+    triage: TriageResponse | None = None
 
 
 class RunbookSummary(BaseModel):
@@ -134,6 +160,7 @@ async def lifespan(api_app: FastAPI):
 
     api_app.state.graph = graph
     api_app.state.settings = settings
+    api_app.state.triage_semaphore = asyncio.Semaphore(settings.max_concurrent_requests)
 
     logger.info("Triage agent ready.")
     yield
@@ -185,6 +212,7 @@ async def log_requests(request: Request, call_next):
     response_model=TriageResponse,
     summary="Triage an incident",
     response_description="Structured triage plan with retrieval evidence.",
+    dependencies=[Security(require_api_key)],
 )
 async def triage(request_body: TriageRequest, response: Response) -> TriageResponse:
     """
@@ -192,7 +220,7 @@ async def triage(request_body: TriageRequest, response: Response) -> TriageRespo
 
     The agent:
     1. Embeds the query and runs hybrid (semantic + BM25) retrieval
-    2. Loads the full content of the top-k matched runbooks
+    2. Selects bounded sections of the top-k matched runbooks
     3. Prompts the LLM with the alert + runbook context
     4. Returns a structured TriagePlan with severity, steps, and escalation criteria
 
@@ -210,20 +238,25 @@ async def triage(request_body: TriageRequest, response: Response) -> TriageRespo
         tags=["api"],
         metadata={
             "request_id": request_id,
-            "query_preview": request_body.query[:120],
             "return_k": request_body.return_k,
         },
     )
 
     try:
-        state = await run_triage_full_async(
-            query=request_body.query,
-            return_k=request_body.return_k,
-            graph=graph,
-            run_config=run_config,
-        )
+        async def _run():
+            async with app.state.triage_semaphore:
+                return await run_triage_full_async(
+                    query=request_body.query,
+                    return_k=request_body.return_k,
+                    graph=graph,
+                    run_config=run_config,
+                )
+        state = await asyncio.wait_for(_run(), timeout=settings.request_timeout_seconds)
+    except TimeoutError:
+        logger.warning("Triage timed out request_id=%s", request_id)
+        raise HTTPException(status_code=504, detail=f"Triage timed out. Reference ID: {request_id}")
     except Exception:
-        logger.exception("Triage failed request_id=%s query=%r", request_id, request_body.query[:80])
+        logger.exception("Triage failed request_id=%s", request_id)
         raise HTTPException(
             status_code=503,
             detail=f"Triage agent unavailable. Reference ID: {request_id}",
@@ -258,11 +291,49 @@ async def triage(request_body: TriageRequest, response: Response) -> TriageRespo
             )
             for m in matches
         ],
+        evidence=state.get("evidence", []),
         classification=classification,
         latency_ms=latency_ms,
         embedding_provider=settings.embedding_provider,
         llm_provider=settings.llm_provider,
     )
+
+
+@app.post(
+    "/webhooks/alertmanager",
+    response_model=list[AlertmanagerResult],
+    dependencies=[Security(require_api_key)],
+    summary="Triage firing Alertmanager alerts",
+)
+async def alertmanager_webhook(payload: AlertmanagerPayload) -> list[AlertmanagerResult]:
+    """Handle up to five alerts; cache completed results across webhook retries."""
+    cache = IncidentCache(app.state.settings.incident_db_path)
+    results = []
+    seen = set()
+    for alert in payload.alerts:
+        key = event_key(alert)
+        if alert.status == "resolved":
+            results.append(AlertmanagerResult(incident_id=key, status="ignored"))
+            continue
+        if key in seen:
+            continue
+        seen.add(key)
+        state, cached = cache.reserve(key)
+        if state == "cached":
+            results.append(AlertmanagerResult(
+                incident_id=key, status="cached", triage=TriageResponse.model_validate(cached)
+            ))
+            continue
+        if state == "processing":
+            raise HTTPException(status_code=503, detail="Alert triage is already processing; retry later")
+        try:
+            result = await triage(TriageRequest(query=alert_query(alert)), Response())
+        except Exception:
+            cache.fail(key)
+            raise
+        cache.finish(key, result.model_dump(mode="json"))
+        results.append(AlertmanagerResult(incident_id=key, status="created", triage=result))
+    return results
 
 
 @app.get(
@@ -274,9 +345,8 @@ async def health() -> HealthResponse:
     """
     Confirm the agent is running and report provider configuration.
 
-    Returns 200 if the graph was built successfully at startup.
-    The graph being warm means ChromaDB, the BM25 index, and the LLM
-    provider connection have all been initialized.
+    Returns 200 if the graph was built successfully at startup. This is a
+    liveness check; use /ready to verify the persisted index.
     """
     settings: Settings = app.state.settings
     runbooks_dir = Path(settings.runbooks_dir)
@@ -292,14 +362,23 @@ async def health() -> HealthResponse:
     )
 
 
+@app.get("/ready", response_model=ReadinessResponse, summary="Index readiness")
+async def ready() -> ReadinessResponse:
+    is_ready, reason, count = index_status(app.state.settings)
+    if not is_ready:
+        raise HTTPException(status_code=503, detail=reason)
+    return ReadinessResponse(status="ready", chunks_indexed=count)
+
+
 @app.get(
     "/runbooks",
     response_model=list[RunbookSummary],
     summary="List indexed runbooks",
+    dependencies=[Security(require_api_key)],
 )
 async def list_runbooks() -> list[RunbookSummary]:
     """
-    List all runbooks in the indexed corpus with their family and severity.
+    List local runbook files with their family and severity.
 
     Reads the Tags section from each Markdown file. Useful for understanding
     what the agent knows about and for debugging retrieval misses.

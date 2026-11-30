@@ -38,6 +38,18 @@ def test_report_includes_p50_and_nearest_rank_p95():
     assert report.recall_at_k[5] == 1.0
 
 
+def test_report_labels_requested_k():
+    case = CaseResult(
+        id="case-1", query_preview="example", primary_runbook="a",
+        expected_runbooks=["a"], retrieved_runbooks=["a"], primary_rank=1,
+        all_expected_found=True, latency_ms=1.0, difficulty="easy", category="direct",
+    )
+    summary = _aggregate([case], [1, 3], _settings(), "bm25").summary()
+    assert "recall@3=" in summary
+    assert "top-3" in summary
+    assert "recall@5=" not in summary
+
+
 def test_semantic_mode_disables_hybrid_retrieval():
     retriever = MagicMock()
     retriever.retrieve.return_value = [SimpleNamespace(runbook="compute-crashloop")]

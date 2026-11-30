@@ -36,7 +36,9 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
 from src.agent.classify import ClassificationResult, make_classify_node
-from src.agent.prompts import TRIAGE_PROMPT, TriagePlan, format_runbook_context
+from src.agent.prompts import (
+    TRIAGE_PROMPT, Confidence, EvidenceSection, TriagePlan, build_runbook_context,
+)
 from src.config.settings import Settings, get_settings
 from src.providers.llm import get_llm_provider
 from src.retrieval.retriever import RunbookMatch, RunbookRetriever
@@ -60,7 +62,8 @@ class TriageState(TypedDict):
         classification   — structured output from the classify node; None if
                            classification failed or was skipped.
         runbook_matches  — ranked RunbookMatch objects from the retrieve node.
-        context          — full runbook Markdown loaded for the LLM.
+        context          — bounded runbook sections loaded for the LLM.
+        evidence         — exact sections presented to the LLM.
         triage_plan      — final structured output from the generate node.
     """
 
@@ -69,6 +72,7 @@ class TriageState(TypedDict):
     classification: Optional[ClassificationResult]
     runbook_matches: list[RunbookMatch]
     context: str
+    evidence: list[EvidenceSection]
     triage_plan: Optional[TriagePlan]
 
 
@@ -79,8 +83,7 @@ def make_retrieve_node(retriever: RunbookRetriever):
     """
     Return a retrieve node function bound to the given retriever instance.
 
-    Fetches the top-k runbooks for the incident query, then loads the full
-    markdown content for each matched runbook to use as LLM context.
+    Fetches the top-k runbooks and selects bounded sections as LLM context.
 
     If a ClassificationResult is present in state, uses its extracted signals
     for BM25 query expansion and its families for a filtered dense-search pass.
@@ -112,7 +115,7 @@ def make_retrieve_node(retriever: RunbookRetriever):
         else:
             logger.info("retrieve: no classification — using raw query for all signals")
 
-        logger.info("retrieve: semantic query '%s'", raw_query[:120])
+        logger.info("retrieve: searching incident alert")
 
         matches = retriever.retrieve(
             raw_query,
@@ -126,14 +129,13 @@ def make_retrieve_node(retriever: RunbookRetriever):
             [m.runbook for m in matches],
         )
 
-        # Load full runbook content for the matched files.
-        # The retriever found which runbooks are relevant; the LLM needs
-        # the full content to produce specific diagnostic/resolution steps.
-        context = format_runbook_context([m.source for m in matches])
+        # Select sections with stable IDs within the context budget.
+        context, evidence = build_runbook_context([m.source for m in matches], raw_query)
 
         return {
             "runbook_matches": matches,
             "context": context,
+            "evidence": evidence,
         }
 
     return retrieve
@@ -153,11 +155,56 @@ def make_generate_node(settings: Settings):
     def generate(state: TriageState) -> dict:
         query = state["query"]
         context = state["context"]
+        evidence = state.get("evidence", [])
+
+        if "evidence" in state and not evidence:
+            return {"triage_plan": TriagePlan(
+                incident_summary="No matching runbook evidence was available.",
+                severity="medium",
+                likely_cause="Unknown; manual investigation required.",
+                affected_components=[],
+                diagnostic_steps=[],
+                resolution_steps=[],
+                escalation_criteria=["Ask an on-call engineer to investigate the alert."],
+                runbooks_referenced=[],
+                confidence=Confidence.LOW,
+                confidence_reason="No runbook evidence was retrieved.",
+                needs_review=True,
+            )}
 
         logger.info("generate: invoking LLM (%s)", settings.llm_provider)
 
         t0 = time.perf_counter()
         triage_plan = chain.invoke({"query": query, "context": context})
+        valid_ids = {item.id for item in evidence}
+        valid_runbooks = {item.runbook for item in evidence}
+        valid_citations = [
+            citation for citation in triage_plan.step_citations
+            if citation.evidence_ids and set(citation.evidence_ids) <= valid_ids
+            and citation.step_index < len(
+                triage_plan.diagnostic_steps if citation.step_type == "diagnostic"
+                else triage_plan.resolution_steps
+            )
+        ]
+        expected_steps = len(triage_plan.diagnostic_steps) + len(triage_plan.resolution_steps)
+        cited_steps = {(c.step_type, c.step_index) for c in valid_citations}
+        unsupported = (
+            expected_steps == 0
+            or len(cited_steps) < expected_steps
+            or len(valid_citations) != len(triage_plan.step_citations)
+            or len(valid_runbooks.intersection(triage_plan.runbooks_referenced))
+            != len(triage_plan.runbooks_referenced)
+        )
+        triage_plan = triage_plan.model_copy(update={
+            "step_citations": valid_citations,
+            "runbooks_referenced": [r for r in triage_plan.runbooks_referenced if r in valid_runbooks],
+            "needs_review": triage_plan.needs_review or unsupported,
+            "confidence": Confidence.LOW if unsupported else triage_plan.confidence,
+            "confidence_reason": (
+                "One or more steps lack valid runbook evidence; review before acting."
+                if unsupported else triage_plan.confidence_reason
+            ),
+        })
         elapsed_ms = (time.perf_counter() - t0) * 1000
 
         logger.info(
@@ -274,6 +321,7 @@ def run_triage_full(
         "classification": None,
         "runbook_matches": [],
         "context": "",
+        "evidence": [],
         "triage_plan": None,
     }
 
@@ -301,6 +349,7 @@ async def run_triage_full_async(
         "classification": None,
         "runbook_matches": [],
         "context": "",
+        "evidence": [],
         "triage_plan": None,
     }
 

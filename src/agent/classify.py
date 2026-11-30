@@ -60,7 +60,8 @@ class ClassificationResult(BaseModel):
     """
     Structured output of the classify node.
 
-    The key field is augmented_query — it is what the retriever actually uses
+    The augmented_query records the proposed expansion; retrieval currently
+    uses extracted signals for BM25 and keeps the raw query for dense search.
     for both BM25 and semantic search when this classification is present.
     """
 
@@ -151,7 +152,7 @@ IMPORTANT rules for signal extraction:
 
 Examples of correct translation:
   "service is unresponsive, health checks timing out, pod appears running" →
-      families: [compute, network], signals: [liveness probe failure, CrashLoopBackOff,
+      families: [compute, networking], signals: [liveness probe failure, CrashLoopBackOff,
       readiness probe timeout, pod not accepting connections, ingress 503]
       NOTE: do NOT add stuck-rollout signals just because a recent deploy is mentioned.
 
@@ -202,7 +203,7 @@ def make_classify_node(settings):
 
     def classify(state: dict) -> dict:
         query = state["query"]
-        logger.info("classify: analyzing query '%s'", query[:80])
+        logger.info("classify: analyzing incident alert")
 
         t0 = time.perf_counter()
         try:

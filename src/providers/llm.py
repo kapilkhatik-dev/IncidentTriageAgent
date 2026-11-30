@@ -73,6 +73,9 @@ def _openai_llm(settings: Settings) -> BaseChatModel:
         model=settings.openai_llm_model,
         api_key=settings.openai_api_key,
         temperature=0,  # Deterministic output for triage plans
+        max_tokens=4096,
+        timeout=settings.provider_timeout_seconds,
+        max_retries=1,
     )
 
 
@@ -90,6 +93,8 @@ def _anthropic_llm(settings: Settings) -> BaseChatModel:
         api_key=settings.anthropic_api_key,
         temperature=0,  # Deterministic output for triage plans
         max_tokens=4096,
+        timeout=settings.provider_timeout_seconds,
+        max_retries=1,
     )
 
 
@@ -106,4 +111,6 @@ def _ollama_llm(settings: Settings) -> BaseChatModel:
         model=settings.ollama_llm_model,
         base_url=settings.ollama_base_url,
         temperature=0,
+        num_predict=4096,
+        client_kwargs={"timeout": settings.provider_timeout_seconds},
     )

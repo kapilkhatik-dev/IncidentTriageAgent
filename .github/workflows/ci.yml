@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      UV_PYTHON: "3.11"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: "0.13.10"
+          enable-cache: true
+      - run: uv python install 3.11
+      - run: uv sync --locked --extra dev
+      - run: uv run --no-sync python -m pytest -q
+      - run: uv run --no-sync python -m src.evaluation.eval --mode bm25 --output results/ci-bm25.json
+      - name: Guard the sample retrieval baseline
+        run: |
+          uv run --no-sync python - <<'PY'
+          import json
+          with open("results/ci-bm25.json", encoding="utf-8") as report_file:
+              report = json.load(report_file)
+          assert report["recall_at_k"]["3"] >= 0.9
+          PY
+      - run: uv run --no-sync python -m compileall -q src
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build -t incident-triage-agent:ci .

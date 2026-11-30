@@ -11,7 +11,7 @@ Hybrid mode (default) combines:
 The two result lists are fused using Reciprocal Rank Fusion (RRF), which
 combines ranked lists without requiring score normalization.
 
-Why hybrid outperforms semantic-only on this corpus:
+Why hybrid may improve retrieval on this corpus (measure before claiming gains):
   - Incident alerts often contain exact technical identifiers
     (alert rule names, metric names, k8s resource kinds) that are verbatim
     in the runbooks. BM25 matches these precisely; semantic search may not
@@ -40,6 +40,7 @@ from dataclasses import dataclass
 from langchain_chroma import Chroma
 
 from src.config.settings import Settings, get_settings
+from src.ingestion.loader import index_status
 from src.providers.embeddings import get_embedding_provider
 from src.retrieval.bm25_index import BM25Index, BM25Result, reciprocal_rank_fusion
 
@@ -88,6 +89,11 @@ class RunbookRetriever:
         """Construct a retriever from application settings."""
         if settings is None:
             settings = get_settings()
+
+        if settings.production_mode:
+            ready, reason, _ = index_status(settings)
+            if not ready:
+                raise RuntimeError(f"Runbook index is not ready: {reason}")
 
         embeddings = get_embedding_provider(settings)
         vectorstore = Chroma(
@@ -176,8 +182,7 @@ class RunbookRetriever:
         fused = reciprocal_rank_fusion(*ranked_lists)
 
         logger.debug(
-            "retrieve(%r) semantic=%s bm25=%s fused=%s",
-            query[:60],
+            "retrieve semantic=%s bm25=%s fused=%s",
             [rb for rb, _ in semantic_ranked[:5]],
             [rb for rb, _ in bm25_ranked[:5]],
             [rb for rb, _ in fused[:5]],

@@ -66,6 +66,7 @@ def api_client(mock_graph, tmp_path):
         llm_provider="ollama",
         runbooks_dir=str(rb_dir),
         chroma_persist_dir=str(tmp_path / "chroma_db"),
+        incident_db_path=str(tmp_path / "incident_cache.sqlite3"),
     )
 
     with patch("src.api.main.build_graph", return_value=mock_graph), \
@@ -74,6 +75,47 @@ def api_client(mock_graph, tmp_path):
             yield client
 
     get_settings.cache_clear()
+
+
+def test_api_key_protects_triage(api_client):
+    from src.api.main import app
+    app.state.settings.api_key = "test-secret"
+    payload = {"query": "Pod CrashLoopBackOff in production"}
+    assert api_client.post("/triage", json=payload).status_code == 401
+    assert api_client.post("/triage", json=payload, headers={"X-API-Key": "test-secret"}).status_code == 200
+
+
+def test_alertmanager_retry_uses_cached_plan(api_client, mock_graph):
+    payload = {
+        "status": "firing",
+        "alerts": [{
+            "status": "firing",
+            "fingerprint": "abc123",
+            "startsAt": "2026-11-30T00:00:00Z",
+            "labels": {"alertname": "KubePodCrashLooping", "namespace": "prod"},
+            "annotations": {"summary": "Pod keeps restarting"},
+        }],
+    }
+    first = api_client.post("/webhooks/alertmanager", json=payload)
+    second = api_client.post("/webhooks/alertmanager", json=payload)
+    assert first.status_code == second.status_code == 200
+    assert first.json()[0]["status"] == "created"
+    assert second.json()[0]["status"] == "cached"
+    assert mock_graph.ainvoke.call_count == 1
+
+
+def test_ready_rejects_missing_index(api_client):
+    assert api_client.get("/ready").status_code == 503
+
+
+def test_alertmanager_ignores_resolved_alert(api_client, mock_graph):
+    response = api_client.post("/webhooks/alertmanager", json={
+        "status": "resolved",
+        "alerts": [{"status": "resolved", "labels": {"alertname": "Recovered"}}],
+    })
+    assert response.status_code == 200
+    assert response.json()[0]["status"] == "ignored"
+    mock_graph.ainvoke.assert_not_called()
 
 
 # ── /health ───────────────────────────────────────────────────────────────────

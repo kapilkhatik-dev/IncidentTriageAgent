@@ -18,7 +18,7 @@ Without this, the dashboard shows:
   "ChatOllama" | no tags | no metadata
 
 With this, it shows:
-  "incident_triage" | tags: [ollama, api] | request_id: abc123 | query: "CrashLoop..."
+  "incident_triage" | tags: [ollama, api] | request_id: abc123
 
 Usage:
     from src.config.tracing import build_run_config
@@ -27,7 +27,7 @@ Usage:
     config = build_run_config(
         settings=get_settings(),
         tags=["api"],
-        metadata={"request_id": "abc123", "query_preview": "CrashLoop..."},
+        metadata={"request_id": "abc123"},
     )
     graph.invoke(state, config=config)
 
@@ -65,7 +65,6 @@ def build_run_config(
                    ["manual"].
         metadata:  Per-request key/value metadata. Common fields:
                      request_id  — UUID for correlating with app logs
-                     query_preview — first ~100 chars of the alert text
                      test_case_id  — for eval runs
 
     Returns:

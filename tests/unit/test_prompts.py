@@ -9,6 +9,7 @@ from src.agent.prompts import (
     Confidence,
     Severity,
     TriagePlan,
+    build_runbook_context,
     format_runbook_context,
 )
 
@@ -17,6 +18,20 @@ from src.agent.prompts import (
 
 
 class TestFormatRunbookContext:
+    def test_bounded_sections_have_stable_evidence_ids(self, tmp_path):
+        rb = tmp_path / "compute-crashloop.md"
+        rb.write_text(
+            "# Crash loop\n\n## Tags\n`family: compute`\n\n"
+            "## Diagnostic Steps\n\nCheck pod logs.\n\n"
+            "## Resolution Steps\n\nRestart after fixing the cause.",
+            encoding="utf-8",
+        )
+        context, evidence = build_runbook_context([str(rb)], "pod logs", max_chars=300)
+        assert evidence
+        assert all(f"[evidence_id: {item.id}]" in context for item in evidence)
+        assert "`family: compute`" not in context
+        assert len(context) <= 300
+
     def test_single_file(self, tmp_path):
         rb = tmp_path / "my-runbook.md"
         rb.write_text("## Overview\n\nContent here.\n\n## Tags\n`family: compute`", encoding="utf-8")
