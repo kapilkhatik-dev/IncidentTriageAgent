@@ -1,0 +1,13 @@
+.git/
+.venv/
+.uv-cache/
+.env
+__pycache__/
+*.pyc
+*.egg-info/
+data/chroma_db/
+results/
+logs/
+dist/
+build/
+tests/
