@@ -1,5 +1,7 @@
 # IncidentTriageAgent
 
+[![CI](https://github.com/kapilkhatik-dev/IncidentTriageAgent/actions/workflows/ci.yml/badge.svg)](https://github.com/kapilkhatik-dev/IncidentTriageAgent/actions/workflows/ci.yml)
+
 **Runbook-grounded incident triage for infrastructure alerts.**
 
 IncidentTriageAgent accepts an alert or incident description, finds relevant runbooks, and returns a structured plan for an engineer to review. It is a Python/FastAPI project for studying retrieval quality and the trade-off between search relevance and latency.
@@ -21,8 +23,8 @@ The API returns retrieved runbook names, section evidence, classification output
 
 - **Implemented:** Markdown ingestion and stale-chunk cleanup in ChromaDB, BM25 and hybrid retrieval, evidence-aware LangGraph plan generation, protected FastAPI endpoints, an Alertmanager webhook with SQLite retry deduplication, an optional local Streamlit demo, and a retrieval evaluation CLI.
 - **Included data:** 28 example runbooks and 24 labeled sample alerts. Escalation contacts and channels are fictional placeholders.
-- **Verified:** 127 automated tests pass locally, and the credential-free BM25 baseline has a reproducible report in `benchmarks/bm25-sample.json`.
-- **Still to validate:** Provider-backed semantic and hybrid benchmarks, factual support for generated steps, an independent holdout set, and a production deployment. Docker is unavailable in this development environment, so the image has not been built here.
+- **Verified:** 127 automated tests pass locally. GitHub Actions passes the tests, BM25 baseline gate, Python compilation, and backend Docker image build. The credential-free BM25 baseline has a reproducible report in `benchmarks/bm25-sample.json`.
+- **Still to validate:** Provider-backed semantic and hybrid benchmarks, factual support for generated steps, an independent holdout set, and a live provider-backed deployment. Docker is unavailable in this development environment; the image build was verified in GitHub Actions.
 
 ## Repository map
 
